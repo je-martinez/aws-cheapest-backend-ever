@@ -1,0 +1,25 @@
+{
+  "name": "aws-cheapest-backend-ever",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.3",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "build": "sh scripts/build.sh",
+    "test": "pnpm build && node --test"
+  },
+  "dependencies": {
+    "@apollo/server": "6.0.1",
+    "@as-integrations/aws-lambda": "4.1.0",
+    "graphql": "17.1.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "8.10.166",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

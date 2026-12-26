@@ -1,0 +1,10 @@
+engineStrict: true
+strictPeerDependencies: true
+# The adapter only declares Apollo Server 5, but works with 6. See ADR-0001.
+peerDependencyRules:
+  allowedVersions:
+    "@as-integrations/aws-lambda>@apollo/server": "6"
+# Neither needs its install script: esbuild has a prebuilt platform package, and protobufjs only prints a warning.
+ignoredBuiltDependencies:
+  - "@apollo/protobufjs"
+  - esbuild
