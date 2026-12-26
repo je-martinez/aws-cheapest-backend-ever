@@ -126,6 +126,8 @@ To run several worktrees at once, give each one its own port before `docker comp
 echo FLOCI_PORT=4567 > .env   # the default is 4566
 ```
 
+Their folders must have different names; if not, also set `COMPOSE_PROJECT_NAME` in that file.
+
 The program is [infra/index.ts](infra/index.ts):
 
 ```text

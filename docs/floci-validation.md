@@ -173,8 +173,10 @@ still not detected: a short run for #7 confirmed it. That run did not confirm `-
 
 - **Names:** Compose names the project after the folder. `compose.yaml` passes that name as
   `FLOCI_DOCKER_RESOURCE_NAMESPACE`, because at startup Floci removes the Lambda containers left in its own namespace
-  ([docs](https://github.com/floci-io/floci/blob/2.7.0/docs/services/lambda.md)). Two folders with the same name collide.
-- **Endpoint:** `scripts/pulumi.sh` asks Compose for the port of this worktree's Floci. There is no default to fall back to.
+  ([docs](https://github.com/floci-io/floci/blob/2.7.0/docs/services/lambda.md)). If two folders have
+  the same name, set another `COMPOSE_PROJECT_NAME` in the `.env` of one; otherwise `docker compose up` in one replaces the
+  Floci of the other.
+- **Endpoint:** `scripts/pulumi.sh` finds the running Floci that was started from its own folder, whatever its project name. There is no default to fall back to.
 - **`destroy` and `refresh`:** by default Pulumi uses the endpoint saved in the state. After two instances swapped ports,
   such a `destroy` deleted resources of the other one, and its API returned 500. The script sets
   `PULUMI_RUN_PROGRAM=true` to use the current endpoint; with it, the other instance was not affected.
