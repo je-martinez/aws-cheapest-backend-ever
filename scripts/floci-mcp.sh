@@ -4,11 +4,13 @@ set -eu
 cd "$(dirname "$0")/.."
 
 # Floci may still be stopped when the agent starts, so take the port from Compose, which reads .env.
-port=$(docker compose config --format json |
-  node -p 'JSON.parse(require("node:fs").readFileSync(0)).services.floci.ports[0].published')
+config=$(docker compose config --format json)
+port=$(printf %s "$config" | node -p 'JSON.parse(require("node:fs").readFileSync(0)).services.floci.ports[0].published')
 
 # Without its own port in .env, this worktree would read the Floci of another one.
-for id in $(docker ps -q --filter "publish=$port"); do
+# Assigned first, because `set -e` ignores a failure inside `for`.
+ids=$(docker ps -q --filter "publish=$port")
+for id in $ids; do
   owner=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$id")
   if [ "$owner" != "$(pwd)" ]; then
     echo "Port $port belongs to ${owner:-another container}. Set another FLOCI_PORT in .env" >&2
@@ -16,6 +18,6 @@ for id in $(docker ps -q --filter "publish=$port"); do
   fi
 done
 
-# An empty environment, so that the package gets no AWS credentials, region or other secret of this machine.
-exec env -i PATH="$PATH" HOME="$HOME" FLOCI_CLOUD=aws FLOCI_MCP_READ_ONLY=true \
-  FLOCI_ENDPOINT="http://127.0.0.1:$port" npx -y @floci/mcp@0.12.0
+# An empty environment and no AWS files, so that the package's AWS SDK finds no profile or credentials of this machine.
+exec env -i PATH="$PATH" HOME="$HOME" AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null \
+  FLOCI_CLOUD=aws FLOCI_MCP_READ_ONLY=true FLOCI_ENDPOINT="http://127.0.0.1:$port" npx -y @floci/mcp@0.12.0

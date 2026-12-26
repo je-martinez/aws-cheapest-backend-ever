@@ -40,7 +40,11 @@ The script gives each agent the Floci of its own worktree:
 
 - It takes the port from `docker compose config`, so `.env` is the only place to set it. Floci can start after the agent.
 - If a container of another folder already uses that port, it refuses to start and says so.
-- It always connects to `127.0.0.1` and passes no AWS credentials, profile or other variables to the package.
+- It does the same if Docker is not running, because it cannot check the port.
+- It always connects to `127.0.0.1`. The package gets no variables of your machine and its AWS SDK does not read `~/.aws`.
+  It is not a sandbox: like any npm package, it runs with your user's access to files.
+- npm never replaces a published version, and 0.12.0 is one bundled file without dependencies or install scripts, so the
+  version pins all its code. Check this again when you update it.
 
 **Set `.env` before starting the agent.** If you change it later, or if the server refused to start, reconnect it (`/mcp` in
 Claude Code) or restart the agent. If two worktrees share a port and the other Floci starts after the agent, the script cannot

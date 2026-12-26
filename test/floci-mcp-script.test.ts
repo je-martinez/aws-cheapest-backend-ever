@@ -17,6 +17,7 @@ writeFileSync(join(root, 'bin/npx'), '#!/bin/sh\necho "ARGS $*"; env\n', { mode:
 writeFileSync(
   join(root, 'bin/docker'),
   `#!/bin/sh
+if [ "$1" = "$FAKE_FAILURE" ]; then exit 1; fi
 case "$*" in
   "compose config --format json") echo '{"services":{"floci":{"ports":[{"published":"4567"}]}}}' ;;
   "ps -q --filter publish=4567") if [ -n "$FAKE_OWNER" ]; then echo id; fi ;;
@@ -30,7 +31,7 @@ esac
 const run = (env: NodeJS.ProcessEnv = {}) =>
   spawnSync('sh', [join(root, 'scripts/floci-mcp.sh')], {
     encoding: 'utf8',
-    env: { PATH: `${root}/bin:${process.env.PATH}`, HOME: root, FAKE_OWNER: '', ...env },
+    env: { PATH: `${root}/bin:${process.env.PATH}`, HOME: root, FAKE_OWNER: '', FAKE_FAILURE: '', ...env },
   });
 
 test('the MCP server is read-only, uses the port of this worktree and gets no AWS settings', () => {
@@ -46,6 +47,8 @@ test('the MCP server is read-only, uses the port of this worktree and gets no AW
     assert.equal(status, 0);
     assert.match(stdout, /^ARGS -y @floci\/mcp@\d+\.\d+\.\d+$/m);
     assert.deepEqual(stdout.match(/^(AWS|FLOCI)_.*$/gm)?.sort(), [
+      'AWS_CONFIG_FILE=/dev/null',
+      'AWS_SHARED_CREDENTIALS_FILE=/dev/null',
       'FLOCI_CLOUD=aws',
       'FLOCI_ENDPOINT=http://127.0.0.1:4567',
       'FLOCI_MCP_READ_ONLY=true',
@@ -58,4 +61,12 @@ test('the MCP server does not start on the port of another worktree', () => {
   assert.notEqual(status, 0);
   assert.equal(stdout, '');
   assert.match(stderr, /\/another\/worktree.*FLOCI_PORT/);
+});
+
+test('the MCP server does not start when it cannot check the port', () => {
+  for (const FAKE_FAILURE of ['compose', 'ps', 'inspect']) {
+    const { status, stdout } = run({ FAKE_FAILURE, FAKE_OWNER: root });
+    assert.notEqual(status, 0, FAKE_FAILURE);
+    assert.equal(stdout, '', FAKE_FAILURE);
+  }
 });
