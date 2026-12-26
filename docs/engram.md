@@ -30,12 +30,32 @@ Tested on 2026-12-26: Engram 3.9.0, Claude Code 2.1.358, Codex CLI 0.180.0, macO
 
    | Client | File | How to approve |
    |---|---|---|
-   | Claude Code | `.mcp.json` | Run `claude` in the repository and accept the `engram` server |
+   | Claude Code | `.mcp.json` | Run `claude --permission-mode default` in the repository and choose "Use this MCP server". The preselected option is "Continue without using this MCP server" |
    | Codex | `.codex/config.toml` | Run `codex` in the repository and trust the project. This is saved in `~/.codex/config.toml`. Trusting the main checkout also covers its worktrees |
 
-4. Check it: `claude mcp get engram`, `codex mcp get engram` and `engram doctor`.
+4. Check it: `/mcp` inside Claude Code, `codex mcp get engram` and `engram doctor`.
 
 Do not run `engram setup`: it registers Engram for every project on the machine.
+
+### When Claude Code does not ask
+
+Claude Code starts the server without asking in some modes. Checked on 2026-12-26 in this repository, already
+trusted and with no saved approval:
+
+| How Claude Code starts | Asks | Starts Engram |
+|---|---|---|
+| Interactive, `--permission-mode default` | Yes | Not before you answer |
+| Interactive, `--permission-mode bypassPermissions` | No | Yes |
+| `claude -p` | No | Yes |
+
+The [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp), read on 2026-12-26, describes both
+exceptions. Bypass mode skips the question when `skipDangerousModePermissionPrompt` is set in user or managed
+settings, as it was in this check. A tool that launches Claude Code, such as Orca, may use bypass mode.
+
+- **"Pending approval" while Engram works:** `claude mcp get engram` shows the saved approval, not the current
+  session. A session that skipped the question saves none. Use `/mcp` to see the session.
+- **Risk:** in these modes, a repository's `.mcp.json` can start programs on your machine without asking. Read
+  that file before opening a repository you do not trust.
 
 ## How it behaves here
 
@@ -93,10 +113,14 @@ process was running before step 2 or before step 4, so the notes survived a rest
 
 How the clients were started matters:
 
-- Claude loaded this repository's `.mcp.json` through `--mcp-config`, not through the approval prompt.
+- The Claude sessions above loaded this repository's `.mcp.json` through `--mcp-config`.
 - The Codex sessions above got the same server definition through `-c` flags. Later, with the main checkout
   trusted, a Codex session in worktree 1 loaded `.codex/config.toml` without flags and `mem_context` returned
-  `"project":"aws-cheapest-backend-ever"`. Saving was not repeated that way.
+  `"project":"aws-cheapest-backend-ever"`.
+- After the merge, an interactive Claude session in bypass mode loaded `.mcp.json` directly, saved a real note
+  (`"id":1,"sync_id":"obs-876a359fee83e988"`) and found it with `mem_search`. A new Codex session, without flags,
+  found the same `sync_id`. Saving from Codex without flags was not tested.
 
-Not tested: a machine reboot, Linux, Windows and separate clones. Engram documents that separate clones do not
-share an identity binding; they get the same project name only if their remote has the same repository name.
+Not tested: accepting Claude's approval prompt, a machine reboot, Linux, Windows and separate clones.
+Engram documents that separate clones do not share an identity binding; they get the same project name only if
+their remote has the same repository name.
