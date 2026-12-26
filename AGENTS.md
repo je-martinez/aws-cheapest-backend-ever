@@ -27,8 +27,9 @@ chat history are hints. If they disagree with the repository, the repository win
 5. The PR body has `Closes #<issue>`, the commands run with their real results, and what was not verified.
 6. Every PR gets the Gentle AI native review before the merge, whatever its size or risk. The owner has already
    consented: run it without asking. Post its findings as a PR comment, suggestions included, and address each one: fix
-   it, or explain in the comment why not. Review the fixes too. If Gentle AI is not available, say so in the PR and ask
-   the owner. It is not a CI check, and an approved review does not authorize the merge.
+   it, or explain in the comment why not. Run the review again on only the commits with fixes, and stop when every
+   finding is fixed or explained. If Gentle AI is not available, say so in the PR and ask the owner. It is not a CI
+   check, and an approved review does not authorize the merge.
 7. Record a decision that is costly to reverse as `docs/decisions/ADR-NNNN-<topic>.md`. Do not rewrite
    an accepted ADR; supersede it with a new one.
 8. After the PR is merged, clean up without being asked: update `main`, then remove the issue's worktree and its
