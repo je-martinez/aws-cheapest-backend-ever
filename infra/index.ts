@@ -7,7 +7,7 @@ import { providerArgs } from './target.ts';
 
 const config = new pulumi.Config();
 const stack = pulumi.getStack();
-const endpoint = config.get('endpoint');
+const endpoint = process.env.FLOCI_ENDPOINT;
 const provider = new aws.Provider(
   'target',
   providerArgs(stack, config.require('region'), endpoint, process.env.AWS_DEV_ACCOUNT_ID),

@@ -1,8 +1,13 @@
 services:
   floci:
-    image: floci/floci:2.3.0
+    image: floci/floci:2.7.0@sha256:a1e100040c3930a17ac3cf475a26688bd9c11b87ddfed37a3064259312338687
+    environment:
+      # Floci removes leftover Lambda containers of its own namespace when it starts. One per worktree keeps the others safe.
+      FLOCI_DOCKER_RESOURCE_NAMESPACE: ${COMPOSE_PROJECT_NAME}
+      FLOCI_SERVICES_LAMBDA_RUNTIME_IMAGES__NODEJS24_X__: public.ecr.aws/lambda/nodejs:24@sha256:7614fb6a59bdd56e29b23f0fc05cf6a260e5553f7359ca38961e267d8aa01525
     ports:
-      - "127.0.0.1:4566:4566"
+      # To run several worktrees at once, give each one its own port in a .env file.
+      - "127.0.0.1:${FLOCI_PORT:-4566}:4566"
     volumes:
       # Floci starts each Lambda in its own container. This gives it control of Docker.
       - /var/run/docker.sock:/var/run/docker.sock

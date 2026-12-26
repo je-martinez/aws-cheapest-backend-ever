@@ -20,6 +20,16 @@ case $stack in
     # This stack has no secrets.
     export PULUMI_CONFIG_PASSPHRASE=
     unset PULUMI_CONFIG_PASSPHRASE_FILE
+    # Find Floci by the folder it was started from: another worktree can have the same Compose project name.
+    floci=$(docker ps -q --filter label=com.docker.compose.service=floci \
+      --filter "label=com.docker.compose.project.working_dir=$root")
+    address=$(docker port "$floci" 4566 2>/dev/null) || address=
+    case $address in
+      127.0.0.1:[1-9]*) export FLOCI_ENDPOINT="http://$address" ;;
+      *) echo 'Floci is not running in this worktree. Start it with: docker compose up -d --wait' >&2; exit 1 ;;
+    esac
+    # Without this, destroy and refresh use the endpoint in the state, which can now be another worktree's Floci.
+    export PULUMI_RUN_PROGRAM=true
     ;;
   aws-dev)
     # import, refresh and destroy do not run the program, so its check in infra/target.ts is not enough.

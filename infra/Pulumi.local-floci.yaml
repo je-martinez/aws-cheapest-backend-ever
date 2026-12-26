@@ -1,5 +1,4 @@
 config:
-  aws-cheapest-backend-ever:endpoint: http://localhost:4566
   aws-cheapest-backend-ever:region: us-east-1
   pulumi:disable-default-providers: ["*"]
 encryptionsalt: v1:NR0IBdbcaJ8Es0/aF8xEJQ==:v1:VC3OJQupYjxF+jRb:b9HC6KdGo3I+JlJ1Dx9wII+RThlYFA==

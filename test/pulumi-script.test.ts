@@ -18,10 +18,25 @@ writeFileSync(
   { mode: 0o755 },
 );
 
-const run = (args: string[], env: Record<string, string> = {}) =>
+// A fake Docker with one Floci, started from the folder FAKE_FOLDER.
+mkdirSync(join(root, 'bin'));
+writeFileSync(
+  join(root, 'bin/docker'),
+  `#!/bin/sh
+case "$*" in
+  "ps -q --filter label=com.docker.compose.service=floci --filter label=com.docker.compose.project.working_dir=$FAKE_FOLDER") echo id ;;
+  ps*) ;;
+  "port id 4566") echo "$FAKE_ADDRESS" ;;
+  *) exit 1 ;;
+esac
+`,
+  { mode: 0o755 },
+);
+
+const run = (args: string[], env: NodeJS.ProcessEnv = {}) =>
   spawnSync('sh', [join(root, 'scripts/pulumi.sh'), ...args], {
     encoding: 'utf8',
-    env: { PATH: process.env.PATH, HOME: root, ...env },
+    env: { PATH: `${root}/bin:${process.env.PATH}`, HOME: root, FAKE_FOLDER: root, FAKE_ADDRESS: '127.0.0.1:4567', ...env },
   });
 
 test('local-floci hides the AWS settings of the machine', () => {
@@ -41,11 +56,26 @@ test('local-floci hides the AWS settings of the machine', () => {
   ]);
 });
 
+test('local-floci uses the Floci of this worktree, also for the commands that read the state', () => {
+  const { stdout } = run(['local-floci', 'destroy'], { FLOCI_ENDPOINT: 'http://localhost:9999' });
+  assert.match(stdout, /^FLOCI_ENDPOINT=http:\/\/127\.0\.0\.1:4567$/m);
+  assert.match(stdout, /^PULUMI_RUN_PROGRAM=true$/m);
+});
+
+test('local-floci does not start Pulumi when Floci is not running', () => {
+  for (const env of [{ FAKE_FOLDER: '/another/worktree' }, { FAKE_ADDRESS: '' }, { FAKE_ADDRESS: '0.0.0.0:4567' }]) {
+    const { status, stdout, stderr } = run(['local-floci', 'up'], env);
+    assert.notEqual(status, 0);
+    assert.equal(stdout, '');
+    assert.match(stderr, /docker compose up/);
+  }
+});
+
 // import, refresh and destroy do not run the program, so the script must refuse them too.
 for (const command of ['up', 'import', 'refresh', 'destroy']) {
   test(`aws-dev ${command} does not start Pulumi without a valid account ID`, () => {
     for (const env of [{}, { AWS_DEV_ACCOUNT_ID: '' }, { AWS_DEV_ACCOUNT_ID: 'yes' }]) {
-      const { status, stdout, stderr } = run(['aws-dev', command], env as Record<string, string>);
+      const { status, stdout, stderr } = run(['aws-dev', command], env);
       assert.notEqual(status, 0);
       assert.equal(stdout, '');
       assert.match(stderr, /AWS_DEV_ACCOUNT_ID/);

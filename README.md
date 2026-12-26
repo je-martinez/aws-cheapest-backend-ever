@@ -34,11 +34,11 @@ client -- POST /graphql --> API Gateway HTTP API -- AWS_PROXY, payload 2.0 --> L
 
 One Pulumi program using Pulumi AWS Classic (`@pulumi/aws`) defines the whole graph: IAM execution
 role, Lambda, HTTP API, integration, route, stage, invoke permission and log group. Only the stack
-configuration changes between targets:
+configuration and the emulator endpoint change between targets:
 
 | Stack | Target | Status |
 |---|---|---|
-| `local-floci` | Floci | [Validated](docs/floci-validation.md) with Floci 2.3.0 |
+| `local-floci` | Floci | [Validated](docs/floci-validation.md) with Floci 2.7.0 |
 | `aws-dev` | Real AWS | Defined, never run. Opt-in, needs explicit approval |
 
 The local stack fails if its endpoint is missing, and never falls back to real AWS. How that works is in
@@ -50,7 +50,7 @@ The baseline is Node.js 24 (`nodejs24.x`), TypeScript and pnpm. The reasons are 
 ## Emulator: Floci
 
 Floci is the only local emulator. The official AWS Emulator was considered and discarded. This table is
-from each project's documentation, read on 2026-12-25. Floci 2.3.0 then passed [our validation](docs/floci-validation.md),
+from each project's documentation, read on 2026-12-25. Floci 2.3.0 and 2.7.0 then passed [our validation](docs/floci-validation.md),
 with one important gap: it does not detect missing IAM or Lambda permissions.
 
 | | Floci (chosen) | AWS Emulator (discarded) |
@@ -97,8 +97,8 @@ The API has two queries, in [src/index.ts](src/index.ts): `health` and `hello(na
 
 ## Deploy to Floci
 
-You also need Docker with Compose. [compose.yaml](compose.yaml) pins Floci 2.3.0. Floci gets the Docker socket to start the
-Lambda container, which gives it control of Docker.
+You also need Docker with Compose. [compose.yaml](compose.yaml) pins Floci 2.7.0 and the Lambda image by
+digest. Floci gets the Docker socket to start the Lambda container, which gives it control of Docker.
 
 ```sh
 docker compose up -d --wait
@@ -116,6 +116,17 @@ docker compose down
 The first run downloads the pinned Pulumi CLI and AWS plugin into `.pulumi/`. The state is in `.pulumi-state/`. Destroy
 before you stop Floci: it forgets its resources, but the Pulumi state does not. If you did not, `up` reports no changes and
 the API returns 404; run `pnpm pulumi local-floci up --refresh`.
+
+`pnpm pulumi local-floci` only talks to the Floci of its own worktree and fails if it is not running. `up` and `destroy`
+need `dist/`, so run `pnpm build` first.
+
+To run several worktrees at once, give each one its own port before `docker compose up`. Git ignores this file:
+
+```sh
+echo FLOCI_PORT=4567 > .env   # the default is 4566
+```
+
+Their folders must have different names; if not, also set `COMPOSE_PROJECT_NAME` in that file.
 
 The program is [infra/index.ts](infra/index.ts):
 
