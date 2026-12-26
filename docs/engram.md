@@ -1,6 +1,6 @@
 # Engram: optional shared memory for coding agents
 
-[Engram](https://github.com/Gentleman-Programming/engram) lets Codex and Claude Code read each other's
+[Engram](https://github.com/Gentleman-Programming/engram) lets coding agents read each other's
 notes from one local SQLite database. It is a developer tool, not a dependency: the project builds, tests and
 deploys without it. What may be saved is defined in [AGENTS.md](../AGENTS.md#agent-memory).
 
@@ -32,8 +32,17 @@ Tested on 2026-12-26: Engram 3.9.0, Claude Code 2.1.358, Codex CLI 0.180.0, macO
    |---|---|---|
    | Claude Code | `.mcp.json` | Run `claude --permission-mode default` in the repository and choose "Use this MCP server". The preselected option is "Continue without using this MCP server" |
    | Codex | `.codex/config.toml` | Run `codex` in the repository and trust the project. This is saved in `~/.codex/config.toml`. Trusting the main checkout also covers its worktrees |
+   | Cursor | `.cursor/mcp.json`, a link to `.mcp.json` | Run `cursor-agent` in the repository, trust the folder and approve `engram` and `codegraph` |
+   | Antigravity | `.agents/mcp_config.json`, a link to `.mcp.json` | Run `agy` in the repository. Trust the folder if it asks, and allow the tools when it asks |
 
-4. Check it: `/mcp` inside Claude Code, `codex mcp get engram` and `engram doctor`.
+4. Check it: `/mcp` inside Claude Code, `codex mcp get engram`, `cursor-agent mcp list` and `engram doctor`.
+   `agy mcp list` shows only user-level servers, so ask Antigravity which tools it has instead.
+
+Cursor and Antigravity also ask before an agent calls a tool. Without a person to answer, as in `cursor-agent -p` or
+`agy -p`, they reject the call.
+
+After opening `agy`, wait until `/mcp` lists `engram`. In one test, a prompt sent two seconds after opening it got the
+answer that Engram was not loaded.
 
 Do not run `engram setup`: it registers Engram for every project on the machine.
 
@@ -120,6 +129,9 @@ How the clients were started matters:
 - After the merge, an interactive Claude session in bypass mode loaded `.mcp.json` directly, saved a real note
   (`"id":1,"sync_id":"obs-876a359fee83e988"`) and found it with `mem_search`. A new Codex session, without flags,
   found the same `sync_id`. Saving from Codex without flags was not tested.
+
+On the same day, after the owner approved the server and the tool call, interactive sessions of Cursor
+(2026.12.23) and Antigravity (1.6.4) each found a note saved by Claude.
 
 Not tested: accepting Claude's approval prompt, a machine reboot, Linux, Windows and separate clones.
 Engram documents that separate clones do not share an identity binding; they get the same project name only if

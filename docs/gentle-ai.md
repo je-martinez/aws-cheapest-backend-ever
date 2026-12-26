@@ -16,6 +16,8 @@ and `issue-creation`. Gentle AI 5.4.0 lists no TypeScript, AWS or GraphQL skills
 | `.claude/CLAUDE.md` | Workflow and review instructions, 82 KB | Yes, generated |
 | `.claude/agents/`, `.claude/skills/`, `.codex/skills/` | 8 review agents and the skills | Yes, generated |
 | `.claude/settings.json` | Hooks, plus `GENTLE_AI_TELEMETRY=0`, which we added | Yes |
+| `.cursor/agents/`, `.agents/agents/` | The 3 Judgment Day agents, for Cursor and Antigravity | Yes, generated |
+| `.agents/skills` | Link to `.codex/skills`, read by Antigravity | Yes |
 | `.codex/AGENTS.md` | The same workflow for Codex, 87 KB. Codex did not load it | Ignored |
 | `.atl/` | Local skill index | Ignored |
 | `~/.gentle-ai/` | State, backups and the telemetry choice | Outside the repository |
@@ -51,6 +53,21 @@ HOME="$T" GENTLE_AI_NO_SELF_UPDATE=1 gentle-ai install --agent claude-code,codex
 
 Do not add the `engram` component, which is also in the `minimal` preset: it replaces our entry in
 `.codex/config.toml` and sets `model_instructions_file` there to an absolute path.
+
+### Cursor and Antigravity
+
+Both read `AGENTS.md`. They do not get Gentle AI's workflow, as Codex does not. Gentle AI generates no `review-*`
+agents for them, but Cursor also reads `.claude/agents/` and `.claude/skills/`, so it offers those five too. To regenerate their three agents, repeat the command above in a disposable clone with
+`--agent cursor,antigravity`, then copy only these files:
+
+| Generated | Copy to |
+|---|---|
+| `.cursor/agents/jd-*.md` | `.cursor/agents/` |
+| `.gemini/config/agents/jd-*.md` | `.agents/agents/` |
+
+Do not commit the rest. `.cursor/rules/gentle-ai.mdc` is the 58 KB workflow, the skills are copies of the ones here,
+and Antigravity documents `.agents/`, not `.gemini/config/`, as its
+[project folder](https://antigravity.google/docs/customization-discovery) (read on 2026-12-26).
 
 ## CodeGraph and GGA
 
