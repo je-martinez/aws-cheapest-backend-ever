@@ -1,0 +1,8 @@
+name: aws-cheapest-backend-ever
+description: One GraphQL Lambda behind an API Gateway HTTP API
+main: index.ts
+runtime:
+  name: nodejs
+  options:
+    # Node.js 24 runs TypeScript by itself.
+    typescript: false

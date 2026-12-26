@@ -3,7 +3,7 @@
 An educational experiment: how small and how cheap can a useful AWS backend be, and how much of it
 can be built and tested without an AWS account?
 
-**Status:** the GraphQL Lambda builds and passes its tests. There is no infrastructure yet. Work is tracked in
+**Status:** the GraphQL Lambda deploys to Floci with Pulumi. Nothing has been deployed to AWS. Work is tracked in
 [GitHub Issues](https://github.com/je-martinez/aws-cheapest-backend-ever/issues).
 
 ## Objectives
@@ -24,7 +24,7 @@ can be built and tested without an AWS account?
 - Automatic deployment to real AWS.
 - Using local timings or simulated IAM as evidence about real AWS performance or security.
 
-## Planned architecture
+## Architecture
 
 ```text
 client -- POST /graphql --> API Gateway HTTP API -- AWS_PROXY, payload 2.0 --> Lambda (Apollo Server)
@@ -38,10 +38,11 @@ configuration changes between targets:
 
 | Stack | Target | Status |
 |---|---|---|
-| `local-floci` | Floci | Planned |
-| `aws-dev` | Real AWS | Planned, opt-in, needs explicit approval |
+| `local-floci` | Floci | Deploys and answers `POST /graphql`; full validation in #7 |
+| `aws-dev` | Real AWS | Defined, never run. Opt-in, needs explicit approval |
 
-The local stack must fail if its endpoint is missing; it must never fall back to real AWS.
+The local stack fails if its endpoint is missing, and never falls back to real AWS. How that works is in
+[ADR-0002](docs/decisions/ADR-0002-pulumi-targets.md).
 
 The baseline is Node.js 24 (`nodejs24.x`), TypeScript and pnpm. The reasons are in
 [ADR-0001](docs/decisions/ADR-0001-experiment-baseline.md).
@@ -49,7 +50,7 @@ The baseline is Node.js 24 (`nodejs24.x`), TypeScript and pnpm. The reasons are 
 ## Emulator: Floci
 
 Floci is the only local emulator. The official AWS Emulator was considered and discarded. This table is
-from each project's documentation, read on 2026-12-25; **neither emulator has been run here yet**.
+from each project's documentation, read on 2026-12-25. Floci 2.3.0 has since run the stack once (#6);
 [#7](https://github.com/je-martinez/aws-cheapest-backend-ever/issues/7) validates Floci.
 
 | | Floci (chosen) | AWS Emulator (discarded) |
@@ -93,6 +94,37 @@ pnpm test    # builds first, then tests the built bundle
 756,669 and 185,407 bytes. The Lambda handler is `index.handler`; set `NODE_ENV=production` on the function.
 
 The API has two queries, in [src/index.ts](src/index.ts): `health` and `hello(name: String!)`.
+
+## Deploy to Floci
+
+You also need Docker. Floci gets the Docker socket to start the Lambda container, which gives it control of Docker.
+
+```sh
+docker run -d --rm --name floci -p 127.0.0.1:4566:4566 \
+  -v /var/run/docker.sock:/var/run/docker.sock floci/floci:2.3.0
+
+pnpm build
+pnpm pulumi local-floci preview
+pnpm pulumi local-floci up
+curl "$(pnpm -s pulumi local-floci stack output graphqlUrl)" \
+  -H 'content-type: application/json' -d '{"query":"{ health }"}'
+
+pnpm pulumi local-floci destroy
+docker stop floci
+```
+
+The first run downloads the pinned Pulumi CLI and AWS plugin into `.pulumi/`. The state is in `.pulumi-state/`. Destroy
+before you stop Floci: it forgets its resources, but the Pulumi state does not.
+
+The program is [infra/index.ts](infra/index.ts):
+
+```text
+POST /graphql route --> AWS_PROXY integration (payload 2.0) --> Lambda (nodejs24.x, arm64, 256 MB, 10 s)
+$default stage (auto-deploy)                                     |-- execution role: write to its own log group only
+invoke permission: this API, /graphql only                       '-- log group: 7 days
+```
+
+It outputs `graphqlUrl` and `artifactSha256`, the SHA-256 of `dist/lambda.zip` in the format of Lambda's `CodeSha256`.
 
 ## Start working
 

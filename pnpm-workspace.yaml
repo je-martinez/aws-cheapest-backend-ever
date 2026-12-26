@@ -4,7 +4,8 @@ strictPeerDependencies: true
 peerDependencyRules:
   allowedVersions:
     "@as-integrations/aws-lambda>@apollo/server": "6"
-# Neither needs its install script: esbuild has a prebuilt platform package, and protobufjs only prints a warning.
+# None needs its install script: esbuild has a prebuilt platform package, and the protobufjs ones only print a warning.
 ignoredBuiltDependencies:
   - "@apollo/protobufjs"
   - esbuild
+  - protobufjs
