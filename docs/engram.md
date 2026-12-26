@@ -41,6 +41,9 @@ Tested on 2026-12-26: Engram 3.9.0, Claude Code 2.1.358, Codex CLI 0.180.0, macO
 Cursor and Antigravity also ask before an agent calls a tool. Without a person to answer, as in `cursor-agent -p` or
 `agy -p`, they reject the call.
 
+After opening `agy`, wait until `/mcp` lists `engram`. In one test, a prompt sent two seconds after opening it got the
+answer that Engram was not loaded.
+
 Do not run `engram setup`: it registers Engram for every project on the machine.
 
 ### When Claude Code does not ask
@@ -126,6 +129,9 @@ How the clients were started matters:
 - After the merge, an interactive Claude session in bypass mode loaded `.mcp.json` directly, saved a real note
   (`"id":1,"sync_id":"obs-876a359fee83e988"`) and found it with `mem_search`. A new Codex session, without flags,
   found the same `sync_id`. Saving from Codex without flags was not tested.
+
+On the same day, after the owner approved the server and the tool call, interactive sessions of Cursor
+(2026.12.23) and Antigravity (1.6.4) each found a note saved by Claude.
 
 Not tested: accepting Claude's approval prompt, a machine reboot, Linux, Windows and separate clones.
 Engram documents that separate clones do not share an identity binding; they get the same project name only if
