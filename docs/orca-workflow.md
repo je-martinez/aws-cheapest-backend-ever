@@ -39,6 +39,22 @@ Tested on 2026-12-26: Orca 1.4.323, Claude Code 2.1.358, Codex CLI 0.180.0, Engr
 4. Save the outcome: commit, then one short Engram note.
 5. Open the PR. A person merges it.
 
+## Clean up after the merge
+
+`AGENTS.md` says when to clean up and what to check first. From the main checkout:
+
+```sh
+git pull --ff-only && git fetch --prune
+git -C <worktree> status --short                  # must print nothing
+git log --oneline origin/main..<branch>           # must print nothing
+gh pr list --base <branch>                        # must list no PR; otherwise change its base to main first
+orca worktree rm --worktree "path:<worktree>" --delete-branch --json
+git push origin --delete <branch>
+```
+
+`orca worktree rm` stops the terminals in that worktree, so close any agent first. Without Orca, or if it does not list
+the worktree, use `git worktree remove <worktree>` and `git branch -d <branch>`.
+
 ## Hand off unfinished work
 
 1. Commit the work. Another worktree on this machine sees the commit at once; another machine needs the branch pushed.

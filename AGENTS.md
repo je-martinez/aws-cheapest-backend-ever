@@ -27,6 +27,9 @@ chat history are hints. If they disagree with the repository, the repository win
 5. The PR body has `Closes #<issue>`, the commands run with their real results, and what was not verified.
 6. Record a decision that is costly to reverse as `docs/decisions/ADR-NNNN-<topic>.md`. Do not rewrite
    an accepted ADR; supersede it with a new one.
+7. After the PR is merged, clean up without being asked: update `main`, then remove the issue's worktree and its
+   branch, locally and on GitHub. First check that no work would be lost, no agent is using the worktree and no open
+   PR is based on the branch. Never force it; ask the owner instead.
 
 Match the effort to the risk:
 
