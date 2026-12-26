@@ -6,3 +6,7 @@ env = { ENGRAM_NO_UPDATE_CHECK = "1" }
 [mcp_servers.codegraph]
 command = "codegraph"
 args = ["serve", "--mcp", "--no-telemetry"]
+
+[mcp_servers.floci]
+command = "sh"
+args = ["scripts/floci-mcp.sh"]

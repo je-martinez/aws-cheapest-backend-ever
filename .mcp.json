@@ -8,6 +8,10 @@
     "codegraph": {
       "command": "codegraph",
       "args": ["serve", "--mcp", "--no-telemetry"]
+    },
+    "floci": {
+      "command": "sh",
+      "args": ["scripts/floci-mcp.sh"]
     }
   }
 }

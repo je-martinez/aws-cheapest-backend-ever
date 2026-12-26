@@ -138,10 +138,10 @@ the API returns 404; run `pnpm pulumi local-floci up --refresh`.
 `pnpm pulumi local-floci` only talks to the Floci of its own worktree and fails if it is not running. `up` and `destroy`
 need `dist/`, so run `pnpm build` first.
 
-To run several worktrees at once, give each one its own port before `docker compose up`. Git ignores this file:
+To run several worktrees at once, give each one its own ports before `docker compose up`. Git ignores this file:
 
 ```sh
-echo FLOCI_PORT=4567 > .env   # the default is 4566
+printf 'FLOCI_PORT=4567\nFLOCI_UI_PORT=4501\n' > .env   # the defaults are 4566 and 4500, for the optional console
 ```
 
 Their folders must have different names; if not, also set `COMPOSE_PROJECT_NAME` in that file.
@@ -172,3 +172,4 @@ To start or hand off a ticket with an agent, follow [the Orca workflow](docs/orc
 
 Optional: [Engram](docs/engram.md) gives the coding agents a shared local memory.
 [Gentle AI](docs/gentle-ai.md) adds skills and a workflow, under evaluation.
+[Floci UI](docs/floci-ui.md) shows the resources in local Floci, in a web console for people and over MCP for agents.
