@@ -56,8 +56,8 @@ Do not add the `engram` component, which is also in the `minimal` preset: it rep
 
 ### Cursor and Antigravity
 
-Both read `AGENTS.md`. They do not get Gentle AI's workflow, as Codex does not. Gentle AI offers them no `review-*`
-agents. To regenerate their three agents, repeat the command above in a disposable clone with
+Both read `AGENTS.md`. They do not get Gentle AI's workflow, as Codex does not. Gentle AI generates no `review-*`
+agents for them, but Cursor also reads `.claude/agents/` and `.claude/skills/`, so it offers those five too. To regenerate their three agents, repeat the command above in a disposable clone with
 `--agent cursor,antigravity`, then copy only these files:
 
 | Generated | Copy to |

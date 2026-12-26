@@ -38,6 +38,9 @@ Tested on 2026-12-26: Engram 3.9.0, Claude Code 2.1.358, Codex CLI 0.180.0, macO
 4. Check it: `/mcp` inside Claude Code, `codex mcp get engram`, `cursor-agent mcp list` and `engram doctor`.
    `agy mcp list` shows only user-level servers, so ask Antigravity which tools it has instead.
 
+Cursor and Antigravity also ask before an agent calls a tool. Without a person to answer, as in `cursor-agent -p` or
+`agy -p`, they reject the call.
+
 Do not run `engram setup`: it registers Engram for every project on the machine.
 
 ### When Claude Code does not ask
