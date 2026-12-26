@@ -18,7 +18,7 @@ reaches a real AWS account.
 | Local endpoint | Required, and only `http://localhost:<port>` or `http://127.0.0.1:<port>` | A missing or remote endpoint fails before any request |
 | Local credentials | `test`/`test`; the script removes every `AWS_*` variable and hides `~/.aws` | Real credentials are never read |
 | Other AWS services | `AWS_ENDPOINT_URL` points to a closed port | A service without its own endpoint fails instead of calling AWS |
-| `aws-dev` | Fails unless `AWS_DEV_ACCOUNT_ID` is set, and accepts only that account | Explicit opt-in, and no account ID in a public repository |
+| `aws-dev` | The script and the program fail unless `AWS_DEV_ACCOUNT_ID` is set; the provider accepts only that account | Explicit opt-in, and no account ID in a public repository |
 | State | `.pulumi-state/` in each worktree, one file per stack, not in Git | No Pulumi Cloud account; worktrees do not share state |
 | Tools | Pulumi CLI and SDK 3.283.0, `@pulumi/aws` 7.58.0. The CLI and plugins go in `.pulumi/` | Pinned by `pnpm-lock.yaml`; nothing is installed for the whole machine |
 | Names | Fixed names, `cheapest-backend-graphql` | The same in every deployment, easy to find and clean up |
@@ -38,4 +38,6 @@ pointing to a proxy that records and refuses everything, and expect no entries.
 - The local stack has an empty passphrase because it has no secrets. `aws-dev` needs a real one, in
   `PULUMI_CONFIG_PASSPHRASE` or typed when asked.
 - `graphqlUrl` is the only output that is built differently: Floci serves the API under `/execute-api/<api-id>/$default`.
+- `pulumi import` creates its own default provider, even when they are disabled, so `aws-dev import` would not check the
+  account. Pass it the stack's provider with `--provider`.
 - `aws-dev` has never been previewed or deployed. #11 covers it, including throttling.

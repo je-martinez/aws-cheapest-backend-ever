@@ -21,7 +21,13 @@ case $stack in
     export PULUMI_CONFIG_PASSPHRASE=
     unset PULUMI_CONFIG_PASSPHRASE_FILE
     ;;
-  aws-dev) ;;
+  aws-dev)
+    # import, refresh and destroy do not run the program, so its check in infra/target.ts is not enough.
+    if ! printf %s "${AWS_DEV_ACCOUNT_ID:-}" | grep -Eqx '[0-9]{12}'; then
+      echo 'aws-dev uses a real AWS account. With approval, set AWS_DEV_ACCOUNT_ID to its account ID' >&2
+      exit 1
+    fi
+    ;;
   *) echo "Unknown stack: $stack" >&2; exit 1 ;;
 esac
 

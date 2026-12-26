@@ -97,11 +97,11 @@ The API has two queries, in [src/index.ts](src/index.ts): `health` and `hello(na
 
 ## Deploy to Floci
 
-You also need Docker. Floci gets the Docker socket to start the Lambda container, which gives it control of Docker.
+You also need Docker with Compose. [compose.yaml](compose.yaml) pins Floci 2.3.0. Floci gets the Docker socket to start the
+Lambda container, which gives it control of Docker.
 
 ```sh
-docker run -d --rm --name floci -p 127.0.0.1:4566:4566 \
-  -v /var/run/docker.sock:/var/run/docker.sock floci/floci:2.3.0
+docker compose up -d --wait
 
 pnpm build
 pnpm pulumi local-floci preview
@@ -110,7 +110,7 @@ curl "$(pnpm -s pulumi local-floci stack output graphqlUrl)" \
   -H 'content-type: application/json' -d '{"query":"{ health }"}'
 
 pnpm pulumi local-floci destroy
-docker stop floci
+docker compose down
 ```
 
 The first run downloads the pinned Pulumi CLI and AWS plugin into `.pulumi/`. The state is in `.pulumi-state/`. Destroy

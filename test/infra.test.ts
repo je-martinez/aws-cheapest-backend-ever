@@ -29,6 +29,7 @@ for (const bad of [
   'http://localhost:4566@lambda.us-east-1.amazonaws.com',
   'http://localhost:4566/path',
   'http://localhost',
+  'https://lambda.us-east-1.amazonaws.com/?http://localhost:4566',
 ]) {
   test(`local-floci rejects the endpoint ${bad}`, () => {
     assert.throws(() => providerArgs('local-floci', region, bad), /endpoint/);
@@ -47,6 +48,15 @@ test('aws-dev rejects an emulator endpoint', () => {
 
 test('any other stack is rejected', () => {
   assert.throws(() => providerArgs('local', region, endpoint, accountId), /stack/);
+});
+
+test('the committed stack files are safe', () => {
+  const file = (stack: string) => readFileSync(`infra/Pulumi.${stack}.yaml`, 'utf8');
+  for (const stack of ['local-floci', 'aws-dev']) {
+    assert.match(file(stack), /^  pulumi:disable-default-providers: \["\*"\]$/m);
+  }
+  assert.match(file('local-floci'), /^  aws-cheapest-backend-ever:endpoint: http:\/\/localhost:4566$/m);
+  assert.doesNotMatch(file('aws-dev'), /endpoint/);
 });
 
 type Resource = { type: string; name: string; inputs: Record<string, unknown>; provider: string | undefined };
@@ -77,9 +87,21 @@ async function run(stack: string, config: Record<string, string>) {
   return { resources: resources.filter((r) => r.type !== 'pulumi:providers:aws'), outputs };
 }
 
+test('the program refuses aws-dev without AWS_DEV_ACCOUNT_ID', async () => {
+  delete process.env.AWS_DEV_ACCOUNT_ID;
+  pulumi.runtime.setAllConfig({ 'aws-cheapest-backend-ever:region': region });
+  await pulumi.runtime.setMocks(
+    { newResource: ({ name, inputs }) => ({ id: name, state: inputs }), call: ({ inputs }) => inputs },
+    'aws-cheapest-backend-ever',
+    'aws-dev',
+  );
+  const program = '../infra/index.ts?no-account';
+  await assert.rejects(import(program), /AWS_DEV_ACCOUNT_ID/);
+});
+
 test('both stacks define the same resources with the same artifact', async () => {
-  process.env.AWS_DEV_ACCOUNT_ID = accountId;
   const local = await run('local-floci', { 'aws-cheapest-backend-ever:endpoint': endpoint });
+  process.env.AWS_DEV_ACCOUNT_ID = accountId;
   const aws = await run('aws-dev', {});
 
   const graph = ({ resources }: typeof local) =>
