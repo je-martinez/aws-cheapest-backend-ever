@@ -1,5 +1,8 @@
 # Floci validation
 
+**Pinned version: Floci 2.7.0**, since [#8](https://github.com/je-martinez/aws-cheapest-backend-ever/issues/8). Its results
+are in [Floci 2.7.0](#floci-270). The other sections describe 2.3.0, tested for #7, unless they say otherwise.
+
 **Result:** Floci 2.3.0 has no blocker for this project. It runs the Pulumi program and the ZIP planned for AWS without
 changes, and it answers a real `POST /graphql`. This confirms Floci as the emulator in
 [ADR-0001](decisions/ADR-0001-experiment-baseline.md), so no other emulator is needed.
@@ -100,9 +103,8 @@ Resources:
 ```
 
 **Parallel instances work.** Three ran at once from three worktrees, on ports 4566, 4567 and 4568, with the same resource
-names. Each had its own state, Docker network and API. Restarting one did not affect the Lambda of another. The port is
-fixed in `compose.yaml` and `infra/Pulumi.local-floci.yaml`, so for this test both were changed by hand. #8 must make it
-configurable.
+names. Each had its own state, Docker network and API. Restarting one did not affect the Lambda of another. For this
+test the ports were changed by hand; now `FLOCI_PORT` sets them.
 
 ## Times and footprint
 
@@ -142,25 +144,43 @@ same shell. The first deploy, the CI runs and `destroy` with Floci stopped did n
 
 ## Floci 2.7.0
 
-The latest release on 2026-12-26 was 2.7.0. A short local run, with IAM enforcement on, compared it with 2.3.0:
+The latest release on 2026-12-26, tested that day on the same Mac. The [changelog](https://github.com/floci-io/floci/blob/2.7.0/CHANGELOG.md)
+from 2.4.0 to 2.7.0 marks no breaking change. `compose.yaml` pins these digests, both for arm64 and x64:
 
-| | 2.3.0 | 2.7.0 |
-|---|---|---|
-| Deploy, `POST /graphql`, `destroy` | Pass | Pass |
-| Missing Lambda permission | Not detected | Not detected |
-| Exited Lambda container after a kill | Stays | Removed when Floci starts again |
-| `--log-type Tail` | No log | Documented as supported; not confirmed, because our function writes no log |
+- `floci/floci:2.7.0@sha256:a1e100040c3930a17ac3cf475a26688bd9c11b87ddfed37a3064259312338687`
+- `public.ecr.aws/lambda/nodejs:24@sha256:7614fb6a59bdd56e29b23f0fc05cf6a260e5553f7359ca38961e267d8aa01525`. The image ID
+  of the running Lambda container matched it.
 
-It looks safe to upgrade, but the full validation above was not repeated, so `compose.yaml` still pins 2.3.0. #8 should
-decide. Its startup cleanup is scoped by namespace and Floci port, and all our instances use port 4566 inside Docker, so
-give each one its own `FLOCI_DOCKER_RESOURCE_NAMESPACE`
-([docs](https://github.com/floci-io/floci/blob/2.7.0/docs/services/lambda.md)).
+| Check | Result |
+|---|---|
+| The eight requests in [HTTP requests](#http-requests) | Same statuses and error codes |
+| `up` again, and `preview --refresh` | `11 unchanged` |
+| Code change, then `up` | `1 updated, 10 unchanged`; the next request runs the new code |
+| Floci restarts, then `up` | Still misleading: `11 unchanged`, but the API returns 404 |
+| Then `up --refresh` | `9 created, 2 unchanged`, HTTP 200 |
+| `destroy`, then `up` | `11 deleted`, nothing left in Floci, then `11 created` and HTTP 200 |
+| Floci restarts, then `destroy` | Works, and leaves the state empty |
+| `docker compose down` without `destroy` | No container, network or volume left; after a new start, `destroy` empties the state |
+| Any command while Floci is stopped | Fails in 0.3 s and says how to start it |
+| Three instances at once, ports 4566 to 4568 | All return 200, each with its own Lambda container |
+| One is killed and started, then restarted | Its old Lambda container is removed; those of the other two keep the same ID and return 200 |
+| Calls to AWS | None. A proxy that records and refuses everything saw no request in any of these runs |
+
+Not repeated on 2.7.0: CI (#9), the direct `aws lambda invoke`, memory use and image sizes. A missing Lambda permission is
+still not detected: a short run for #7 confirmed it. That run did not confirm `--log-type Tail`, which 2.7.0 documents.
+
+### How instances stay apart
+
+- **Names:** Compose names the project after the folder. `compose.yaml` passes that name as
+  `FLOCI_DOCKER_RESOURCE_NAMESPACE`, because at startup Floci removes the Lambda containers left in its own namespace
+  ([docs](https://github.com/floci-io/floci/blob/2.7.0/docs/services/lambda.md)). Two folders with the same name collide.
+- **Endpoint:** `scripts/pulumi.sh` asks Compose for the port of this worktree's Floci. There is no default to fall back to.
+- **`destroy` and `refresh`:** by default Pulumi uses the endpoint saved in the state. After two instances swapped ports,
+  such a `destroy` deleted resources of the other one, and its API returned 500. The script sets
+  `PULUMI_RUN_PROGRAM=true` to use the current endpoint; with it, the other instance was not affected.
 
 ## Limitations
 
 - Floci needs the Docker socket, which gives it control of Docker.
-- `compose.yaml` pins Floci, but Floci picks the Lambda image by the moving tag `nodejs:24`, so that image can change.
-  Floci can [pin it by digest](https://github.com/floci-io/floci/blob/2.3.0/docs/services/lambda.md) with
-  `FLOCI_SERVICES_LAMBDA_RUNTIME_IMAGES__NODEJS24_X__`; that is work for #8.
 - Not tested: throttling, CORS, authorizers, concurrent requests, Lambda timeouts, persistent storage, other Docker
   engines on macOS, and a Linux desktop.

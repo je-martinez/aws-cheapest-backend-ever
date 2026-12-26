@@ -18,10 +18,18 @@ writeFileSync(
   { mode: 0o755 },
 );
 
+// A fake Docker: `docker compose port` prints the address of a running Floci, or fails.
+mkdirSync(join(root, 'bin'));
+writeFileSync(
+  join(root, 'bin/docker'),
+  '#!/bin/sh\n[ -n "$FAKE_ADDRESS" ] || exit 1\n[ "$*" = "compose -f $HOME/compose.yaml port floci 4566" ] && echo "$FAKE_ADDRESS"\n',
+  { mode: 0o755 },
+);
+
 const run = (args: string[], env: Record<string, string> = {}) =>
   spawnSync('sh', [join(root, 'scripts/pulumi.sh'), ...args], {
     encoding: 'utf8',
-    env: { PATH: process.env.PATH, HOME: root, ...env },
+    env: { PATH: `${root}/bin:${process.env.PATH}`, HOME: root, FAKE_ADDRESS: '127.0.0.1:4567', ...env },
   });
 
 test('local-floci hides the AWS settings of the machine', () => {
@@ -39,6 +47,21 @@ test('local-floci hides the AWS settings of the machine', () => {
     'AWS_ENDPOINT_URL=http://127.0.0.1:1',
     'AWS_SHARED_CREDENTIALS_FILE=/dev/null',
   ]);
+});
+
+test('local-floci uses the Floci of this worktree, also for the commands that read the state', () => {
+  const { stdout } = run(['local-floci', 'destroy'], { FLOCI_ENDPOINT: 'http://localhost:9999' });
+  assert.match(stdout, /^FLOCI_ENDPOINT=http:\/\/127\.0\.0\.1:4567$/m);
+  assert.match(stdout, /^PULUMI_RUN_PROGRAM=true$/m);
+});
+
+test('local-floci does not start Pulumi when Floci is not running', () => {
+  for (const address of ['', ':0']) {
+    const { status, stdout, stderr } = run(['local-floci', 'up'], { FAKE_ADDRESS: address });
+    assert.notEqual(status, 0);
+    assert.equal(stdout, '');
+    assert.match(stderr, /docker compose up/);
+  }
 });
 
 // import, refresh and destroy do not run the program, so the script must refuse them too.

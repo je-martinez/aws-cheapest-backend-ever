@@ -55,8 +55,8 @@ test('the committed stack files are safe', () => {
   for (const stack of ['local-floci', 'aws-dev']) {
     assert.match(file(stack), /^  pulumi:disable-default-providers: \["\*"\]$/m);
   }
-  assert.match(file('local-floci'), /^  aws-cheapest-backend-ever:endpoint: http:\/\/localhost:4566$/m);
-  assert.doesNotMatch(file('aws-dev'), /endpoint/);
+  // The endpoint comes only from FLOCI_ENDPOINT, which scripts/pulumi.sh sets.
+  assert.doesNotMatch(file('local-floci') + file('aws-dev'), /endpoint/);
 });
 
 type Resource = { type: string; name: string; inputs: Record<string, unknown>; provider: string | undefined };
@@ -100,7 +100,9 @@ test('the program refuses aws-dev without AWS_DEV_ACCOUNT_ID', async () => {
 });
 
 test('both stacks define the same resources with the same artifact', async () => {
-  const local = await run('local-floci', { 'aws-cheapest-backend-ever:endpoint': endpoint });
+  process.env.FLOCI_ENDPOINT = endpoint;
+  const local = await run('local-floci', {});
+  delete process.env.FLOCI_ENDPOINT;
   process.env.AWS_DEV_ACCOUNT_ID = accountId;
   const aws = await run('aws-dev', {});
 
