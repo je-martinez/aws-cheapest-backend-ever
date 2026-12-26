@@ -94,8 +94,9 @@ process was running before step 2 or before step 4, so the notes survived a rest
 How the clients were started matters:
 
 - Claude loaded this repository's `.mcp.json` through `--mcp-config`, not through the approval prompt.
-- Codex sessions got the same server definition through `-c` flags. Separately, `codex mcp list` with a
-  temporary `CODEX_HOME` that trusts the project showed that `.codex/config.toml` loads.
+- The Codex sessions above got the same server definition through `-c` flags. Later, with the main checkout
+  trusted, a Codex session in worktree 1 loaded `.codex/config.toml` without flags and `mem_context` returned
+  `"project":"aws-cheapest-backend-ever"`. Saving was not repeated that way.
 
 Not tested: a machine reboot, Linux, Windows and separate clones. Engram documents that separate clones do not
 share an identity binding; they get the same project name only if their remote has the same repository name.
