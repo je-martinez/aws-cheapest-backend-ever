@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import pulumiPackage from '@pulumi/pulumi/package.json' with { type: 'json' };
+
+// Runs a copy of the script with a fake CLI that prints its arguments and environment.
+const root = mkdtempSync(join(tmpdir(), 'pulumi-script-'));
+after(() => rmSync(root, { recursive: true }));
+mkdirSync(join(root, '.pulumi/bin'), { recursive: true });
+mkdirSync(join(root, 'scripts'));
+cpSync('scripts/pulumi.sh', join(root, 'scripts/pulumi.sh'));
+writeFileSync(
+  join(root, '.pulumi/bin/pulumi'),
+  `#!/bin/sh\nif [ "$1" = version ]; then echo v${pulumiPackage.version}; else echo "ARGS $*"; env; fi\n`,
+  { mode: 0o755 },
+);
+
+const run = (args: string[], env: Record<string, string> = {}) =>
+  spawnSync('sh', [join(root, 'scripts/pulumi.sh'), ...args], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, HOME: root, ...env },
+  });
+
+test('local-floci hides the AWS settings of the machine', () => {
+  const { status, stdout } = run(['local-floci', 'destroy'], {
+    AWS_ACCESS_KEY_ID: 'real',
+    AWS_PROFILE: 'real',
+    AWS_ENDPOINT_URL_STS: 'https://sts.amazonaws.com',
+    AWS_DEV_ACCOUNT_ID: '111122223333',
+  });
+  assert.equal(status, 0);
+  assert.match(stdout, /^ARGS .* destroy --stack local-floci$/m);
+  assert.deepEqual([...new Set(stdout.match(/^AWS_.*$/gm))].sort(), [
+    'AWS_CONFIG_FILE=/dev/null',
+    'AWS_EC2_METADATA_DISABLED=true',
+    'AWS_ENDPOINT_URL=http://127.0.0.1:1',
+    'AWS_SHARED_CREDENTIALS_FILE=/dev/null',
+  ]);
+});
+
+// import, refresh and destroy do not run the program, so the script must refuse them too.
+for (const command of ['up', 'import', 'refresh', 'destroy']) {
+  test(`aws-dev ${command} does not start Pulumi without a valid account ID`, () => {
+    for (const env of [{}, { AWS_DEV_ACCOUNT_ID: '' }, { AWS_DEV_ACCOUNT_ID: 'yes' }]) {
+      const { status, stdout, stderr } = run(['aws-dev', command], env as Record<string, string>);
+      assert.notEqual(status, 0);
+      assert.equal(stdout, '');
+      assert.match(stderr, /AWS_DEV_ACCOUNT_ID/);
+    }
+  });
+}
+
+test('aws-dev runs with an account ID', () => {
+  const { status, stdout } = run(['aws-dev', 'preview'], { AWS_DEV_ACCOUNT_ID: '111122223333' });
+  assert.equal(status, 0);
+  assert.match(stdout, /^ARGS .* preview --stack aws-dev$/m);
+});
+
+test('any other stack does not start Pulumi', () => {
+  const { status, stdout } = run(['prod', 'up'], { AWS_DEV_ACCOUNT_ID: '111122223333' });
+  assert.notEqual(status, 0);
+  assert.equal(stdout, '');
+});

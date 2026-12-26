@@ -1,0 +1,3 @@
+config:
+  aws-cheapest-backend-ever:region: us-east-1
+  pulumi:disable-default-providers: ["*"]
