@@ -93,6 +93,24 @@ pnpm test    # builds first, then tests the built bundle
 `pnpm build` alone writes `dist/index.mjs` and `dist/lambda.zip`, and prints their sizes. On 2026-12-26 they were
 756,669 and 185,407 bytes. The Lambda handler is `index.handler`; set `NODE_ENV=production` on the function.
 
+### End-to-end test
+
+```sh
+pnpm test:e2e    # needs Docker with Compose; stop this worktree's Floci first
+```
+
+It builds, starts Floci, deploys with Pulumi, sends real requests and always removes everything, also after a failure or
+Ctrl-C (press it twice if Pulumi is waiting for Floci). It uses a free port and a temporary Pulumi state, so it can run
+while other worktrees use Floci.
+
+| Command | What it calls | What it shows |
+|---|---|---|
+| `pnpm test` | The handler in `dist/index.mjs`, directly, with a payload 2.0 event written by hand | The GraphQL behavior. No HTTP, API Gateway or Lambda |
+| `pnpm test:e2e` | `POST /graphql` over HTTP: emulated API Gateway, then the ZIP in a Lambda container | The deployed route, integration and ZIP work together in Floci. Nothing about real AWS |
+
+[CI](.github/workflows/ci.yml) runs both on every PR and on `main`, on arm64 runners. It has no AWS credentials, and no
+workflow deploys to AWS.
+
 The API has two queries, in [src/index.ts](src/index.ts): `health` and `hello(name: String!)`.
 
 ## Deploy to Floci

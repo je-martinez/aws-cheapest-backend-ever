@@ -42,7 +42,8 @@ Types: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`. Files and folders use
 ## Verification
 
 - Run every check the repository defines before opening a PR, and report failures as they are.
-  They are `pnpm install --frozen-lockfile`, `pnpm typecheck` and `pnpm test` (which also builds).
+  They are `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test` (which also builds) and `pnpm test:e2e`
+  (needs Docker). CI runs the same ones on every PR.
 - Report only what was run. Keep "documented", "deployed to an emulator" and "invoked over HTTP" separate.
 - An emulator result says nothing about real AWS performance, cost or IAM security.
 - Read external versions and limits from official docs, and record the source and date.

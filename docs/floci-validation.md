@@ -166,7 +166,7 @@ from 2.4.0 to 2.7.0 marks no breaking change. `compose.yaml` pins these digests,
 | One is killed and started, then restarted | Its old Lambda container is removed; those of the other two keep the same ID and return 200 |
 | Calls to AWS | None. A proxy that records and refuses everything saw no request in any of these runs |
 
-Not repeated on 2.7.0: CI (#9), the direct `aws lambda invoke`, memory use and image sizes. A missing Lambda permission is
+CI runs `pnpm test:e2e` on 2.7.0 since #9. Not repeated on 2.7.0: the direct `aws lambda invoke`, memory use and image sizes. A missing Lambda permission is
 still not detected: a short run for #7 confirmed it. That run did not confirm `--log-type Tail`, which 2.7.0 documents.
 
 ### How instances stay apart

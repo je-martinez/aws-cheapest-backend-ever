@@ -7,8 +7,10 @@ stack=${1:?stack is missing: local-floci or aws-dev}
 shift
 root=$(cd "$(dirname "$0")/.." && pwd)
 
-export PULUMI_HOME="$root/.pulumi" PULUMI_BACKEND_URL="file://$root/.pulumi-state" PULUMI_SKIP_UPDATE_CHECK=true
-mkdir -p "$root/.pulumi-state"
+state="$root/.pulumi-state"
+export PULUMI_HOME="$root/.pulumi" PULUMI_SKIP_UPDATE_CHECK=true
+# Otherwise Pulumi runs the language plugin of another installed version, as on GitHub's runners.
+export PATH="$PULUMI_HOME/bin:$PATH"
 
 case $stack in
   local-floci)
@@ -30,6 +32,8 @@ case $stack in
     esac
     # Without this, destroy and refresh use the endpoint in the state, which can now be another worktree's Floci.
     export PULUMI_RUN_PROGRAM=true
+    # scripts/e2e.sh keeps its state apart.
+    state=${PULUMI_LOCAL_STATE_DIR:-$state}
     ;;
   aws-dev)
     # import, refresh and destroy do not run the program, so its check in infra/target.ts is not enough.
@@ -40,6 +44,9 @@ case $stack in
     ;;
   *) echo "Unknown stack: $stack" >&2; exit 1 ;;
 esac
+
+mkdir -p "$state"
+export PULUMI_BACKEND_URL="file://$state"
 
 version=$(node -p 'require("@pulumi/pulumi/package.json").version')
 if [ "$("$PULUMI_HOME/bin/pulumi" version 2>/dev/null)" != "v$version" ]; then

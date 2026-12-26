@@ -62,6 +62,14 @@ test('local-floci uses the Floci of this worktree, also for the commands that re
   assert.match(stdout, /^PULUMI_RUN_PROGRAM=true$/m);
 });
 
+test('only local-floci accepts another state folder', () => {
+  const env = { PULUMI_LOCAL_STATE_DIR: join(root, 'other-state'), AWS_DEV_ACCOUNT_ID: '111122223333' };
+  const backend = (stack: string, e = {}) => run([stack, 'up'], e).stdout.match(/^PULUMI_BACKEND_URL=(.*)$/m)?.[1];
+  assert.equal(backend('local-floci'), `file://${root}/.pulumi-state`);
+  assert.equal(backend('local-floci', env), `file://${root}/other-state`);
+  assert.equal(backend('aws-dev', env), `file://${root}/.pulumi-state`);
+});
+
 test('local-floci does not start Pulumi when Floci is not running', () => {
   for (const env of [{ FAKE_FOLDER: '/another/worktree' }, { FAKE_ADDRESS: '' }, { FAKE_ADDRESS: '0.0.0.0:4567' }]) {
     const { status, stdout, stderr } = run(['local-floci', 'up'], env);
