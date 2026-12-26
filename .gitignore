@@ -20,6 +20,7 @@ coverage/
 
 # Agent memory and per-machine agent settings
 .engram/
+engram-export*.json
 *.db
 *.db-*
 *.sqlite
