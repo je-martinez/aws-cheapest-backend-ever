@@ -91,3 +91,5 @@ orca worktree create --repo "path:$PWD" --name <issue>-<topic> \
 
 Orca is optional: `git worktree add` or a plain branch also works. The rules for people and agents
 are in [AGENTS.md](AGENTS.md).
+
+Optional: [Engram](docs/engram.md) gives Codex and Claude Code a shared local memory.
