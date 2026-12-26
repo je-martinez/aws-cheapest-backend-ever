@@ -67,7 +67,9 @@ A direct `aws lambda invoke` with a payload 2.0 event also returned `statusCode`
 
 After `aws lambda remove-permission`, `POST /graphql` still returned 200. It also did with
 `FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED=true`, although Floci logged `policy enforcement enabled`. On AWS, API Gateway
-needs that permission to invoke the function. A green local run therefore says nothing about IAM; only #11 can test it.
+needs that permission to invoke the function. Floci documents this limit: "HTTP API integrations are not checked yet"
+([2.7.0 docs](https://github.com/floci-io/floci/blob/2.7.0/docs/services/api-gateway.md), read on 2026-12-26). A green
+local run therefore says nothing about this permission; only #11 can test it.
 
 ## Lifecycle
 
@@ -138,9 +140,25 @@ recorded and refused everything. It recorded no AWS host; its only entry was `ap
 same shell. The first deploy, the CI runs and `destroy` with Floci stopped did not use the proxy. All credentials were
 `test`/`test`, and no AWS resource was created.
 
+## Floci 2.7.0
+
+The latest release on 2026-12-26 was 2.7.0. A short local run, with IAM enforcement on, compared it with 2.3.0:
+
+| | 2.3.0 | 2.7.0 |
+|---|---|---|
+| Deploy, `POST /graphql`, `destroy` | Pass | Pass |
+| Missing Lambda permission | Not detected | Not detected |
+| Exited Lambda container after a kill | Stays | Removed when Floci starts again |
+| `--log-type Tail` | No log | Documented as supported; not confirmed, because our function writes no log |
+
+It looks safe to upgrade, but the full validation above was not repeated, so `compose.yaml` still pins 2.3.0. #8 should
+decide. By default 2.7.0 cleans up containers of earlier runs, so check that parallel instances do not remove each other's.
+
 ## Limitations
 
 - Floci needs the Docker socket, which gives it control of Docker.
 - `compose.yaml` pins Floci, but Floci picks the Lambda image by the moving tag `nodejs:24`, so that image can change.
+  Floci can [pin it by digest](https://github.com/floci-io/floci/blob/2.3.0/docs/services/lambda.md) with
+  `FLOCI_SERVICES_LAMBDA_RUNTIME_IMAGES__NODEJS24_X__`; that is work for #8.
 - Not tested: throttling, CORS, authorizers, concurrent requests, Lambda timeouts, persistent storage, other Docker
   engines on macOS, and a Linux desktop.
