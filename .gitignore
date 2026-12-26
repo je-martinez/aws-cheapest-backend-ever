@@ -24,6 +24,7 @@ engram-export*.json
 
 # Gentle AI: local skill index, and a Codex file that Codex does not load
 .atl/
+.codegraph/
 .codex/AGENTS.md
 *.db
 *.db-*

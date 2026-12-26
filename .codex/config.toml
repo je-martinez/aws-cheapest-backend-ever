@@ -2,3 +2,7 @@
 command = "engram"
 args = ["mcp", "--tools=core"]
 env = { ENGRAM_NO_UPDATE_CHECK = "1" }
+
+[mcp_servers.codegraph]
+command = "codegraph"
+args = ["serve", "--mcp", "--no-telemetry"]
