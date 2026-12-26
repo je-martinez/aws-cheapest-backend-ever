@@ -24,7 +24,9 @@ cleanup() {
   trap - EXIT
   trap '' HUP INT QUIT PIPE TERM
   if [ "$status" -ne 0 ]; then docker compose logs --no-color --tail 100 floci >&2 || true; fi
-  # Only Docker, so that it also works when Floci crashed or hangs. A crashed Floci leaves its Lambda container.
+  # Only Docker, so that it also works when Floci crashed or hangs. Kill Floci first, so that it starts no more Lambda
+  # containers, and then remove the ones it leaves.
+  docker compose kill floci || true
   for id in $(docker ps -aq --filter "name=floci-aws-$COMPOSE_PROJECT_NAME-"); do
     docker rm -f "$id" || status=1
   done
