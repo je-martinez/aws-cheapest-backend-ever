@@ -21,6 +21,10 @@ coverage/
 # Agent memory and per-machine agent settings
 .engram/
 engram-export*.json
+
+# Gentle AI: local skill index, and a Codex file that Codex does not load
+.atl/
+.codex/AGENTS.md
 *.db
 *.db-*
 *.sqlite

@@ -93,3 +93,4 @@ Orca is optional: `git worktree add` or a plain branch also works. The rules for
 are in [AGENTS.md](AGENTS.md).
 
 Optional: [Engram](docs/engram.md) gives Codex and Claude Code a shared local memory.
+[Gentle AI](docs/gentle-ai.md) adds skills and a workflow, under evaluation.
