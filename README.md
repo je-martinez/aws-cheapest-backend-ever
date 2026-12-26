@@ -38,7 +38,7 @@ configuration changes between targets:
 
 | Stack | Target | Status |
 |---|---|---|
-| `local-floci` | Floci | Deploys and answers `POST /graphql`; full validation in #7 |
+| `local-floci` | Floci | [Validated](docs/floci-validation.md) with Floci 2.3.0 |
 | `aws-dev` | Real AWS | Defined, never run. Opt-in, needs explicit approval |
 
 The local stack fails if its endpoint is missing, and never falls back to real AWS. How that works is in
@@ -50,8 +50,8 @@ The baseline is Node.js 24 (`nodejs24.x`), TypeScript and pnpm. The reasons are 
 ## Emulator: Floci
 
 Floci is the only local emulator. The official AWS Emulator was considered and discarded. This table is
-from each project's documentation, read on 2026-12-25. Floci 2.3.0 has since run the stack once (#6);
-[#7](https://github.com/je-martinez/aws-cheapest-backend-ever/issues/7) validates Floci.
+from each project's documentation, read on 2026-12-25. Floci 2.3.0 then passed [our validation](docs/floci-validation.md),
+with one important gap: it does not detect missing IAM or Lambda permissions.
 
 | | Floci (chosen) | AWS Emulator (discarded) |
 |---|---|---|
@@ -114,7 +114,8 @@ docker compose down
 ```
 
 The first run downloads the pinned Pulumi CLI and AWS plugin into `.pulumi/`. The state is in `.pulumi-state/`. Destroy
-before you stop Floci: it forgets its resources, but the Pulumi state does not.
+before you stop Floci: it forgets its resources, but the Pulumi state does not. If you did not, `up` reports no changes and
+the API returns 404; run `pnpm pulumi local-floci up --refresh`.
 
 The program is [infra/index.ts](infra/index.ts):
 
