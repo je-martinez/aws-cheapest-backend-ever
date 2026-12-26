@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.zip
+*.log
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+
+# Pulumi local state (stack config files, Pulumi.<stack>.yaml, are committed)
+.pulumi/
+.pulumi-state/
+
+# Agent memory and per-machine agent settings
+.engram/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+.claude/settings.local.json
+
+.DS_Store
