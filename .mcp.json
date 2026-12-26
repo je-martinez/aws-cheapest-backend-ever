@@ -4,6 +4,10 @@
       "command": "engram",
       "args": ["mcp", "--tools=core"],
       "env": { "ENGRAM_NO_UPDATE_CHECK": "1" }
+    },
+    "codegraph": {
+      "command": "codegraph",
+      "args": ["serve", "--mcp", "--no-telemetry"]
     }
   }
 }

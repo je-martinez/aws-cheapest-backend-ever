@@ -82,10 +82,10 @@ previous agent stopped", plus an instruction to commit only locally.
 
 - One run, one direction (Codex to Claude) and one machine. #2 tested reading and saving in both directions.
 - It was not fully blind: the machine had Engram's global plugin, which loads recent notes when a session starts.
-- That plugin also saves prompts and session summaries automatically. The project configuration alone does not. Do
-  not put secrets in prompts.
+- That plugin also saved prompts and session summaries automatically. It was removed later that day (#20); the
+  project configuration alone does not do this.
 - Both agents ran without permission prompts, following the owner's Orca and agent settings. The experiment did not
   change those settings.
 - With Gentle AI installed both globally and in the repository, Claude warned that its instruction files total 158,100
-  characters, over its limit of 150,000.
+  characters, over its limit of 150,000. The global copy was removed later that day (#20).
 - The fallback without Engram was not run end to end.
