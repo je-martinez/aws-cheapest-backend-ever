@@ -3,7 +3,7 @@
 An educational experiment: how small and how cheap can a useful AWS backend be, and how much of it
 can be built and tested without an AWS account?
 
-**Status:** foundation. There is no application code and there are no cloud resources yet. Work is tracked in
+**Status:** the GraphQL Lambda builds and passes its tests. There is no infrastructure yet. Work is tracked in
 [GitHub Issues](https://github.com/je-martinez/aws-cheapest-backend-ever/issues).
 
 ## Objectives
@@ -78,6 +78,21 @@ The experiment succeeds if it gives an evidence-backed answer to each question, 
 | What does it cost? | A reproducible model with region, pricing date and sources, comparing at least two architectures | #10 |
 | Can it reach AWS safely? | A documented opt-in deploy and teardown, not run without approval | #11 |
 | Are the agent tools worth keeping? | An adopt, optional or defer decision for each tool | #13 |
+
+## Build and test
+
+You need Node.js 24 (`nvm install` reads `.nvmrc`), pnpm 10.33.3 (`corepack enable`), and `zip`. No AWS account.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test    # builds first, then tests the built bundle
+```
+
+`pnpm build` alone writes `dist/index.mjs` and `dist/lambda.zip`, and prints their sizes. On 2026-12-26 they were
+756,669 and 185,407 bytes. The Lambda handler is `index.handler`; set `NODE_ENV=production` on the function.
+
+The API has two queries, in [src/index.ts](src/index.ts): `health` and `hello(name: String!)`.
 
 ## Start working
 
