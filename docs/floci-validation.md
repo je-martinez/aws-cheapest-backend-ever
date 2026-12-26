@@ -152,7 +152,9 @@ The latest release on 2026-12-26 was 2.7.0. A short local run, with IAM enforcem
 | `--log-type Tail` | No log | Documented as supported; not confirmed, because our function writes no log |
 
 It looks safe to upgrade, but the full validation above was not repeated, so `compose.yaml` still pins 2.3.0. #8 should
-decide. By default 2.7.0 cleans up containers of earlier runs, so check that parallel instances do not remove each other's.
+decide. Its startup cleanup is scoped by namespace and Floci port, and all our instances use port 4566 inside Docker, so
+give each one its own `FLOCI_DOCKER_RESOURCE_NAMESPACE`
+([docs](https://github.com/floci-io/floci/blob/2.7.0/docs/services/lambda.md)).
 
 ## Limitations
 
