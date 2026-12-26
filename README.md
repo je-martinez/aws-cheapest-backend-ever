@@ -100,7 +100,8 @@ pnpm test:e2e    # needs Docker with Compose; stop this worktree's Floci first
 ```
 
 It builds, starts Floci, deploys with Pulumi, sends real requests and always removes everything, also after a failure or
-Ctrl-C. It uses a free port and a temporary Pulumi state, so it can run while other worktrees use Floci.
+Ctrl-C (press it twice if Pulumi is waiting for Floci). It uses a free port and a temporary Pulumi state, so it can run
+while other worktrees use Floci.
 
 | Command | What it calls | What it shows |
 |---|---|---|
