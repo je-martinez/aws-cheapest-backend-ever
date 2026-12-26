@@ -54,6 +54,8 @@ Types: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`. Files and folders use
   Pulumi state or passphrases. This repository is public.
 - Local work uses emulator credentials only, never a real AWS profile.
 - Local commands must fail when the emulator endpoint is missing, never fall back to AWS.
+- The Floci console and MCP server are only for looking, and only at local Floci. Change resources with Pulumi, and do not
+  use their output as verification. See [docs/floci-ui.md](docs/floci-ui.md#how-agents-use-it).
 - If a secret is exposed, stop and tell the owner. It must be revoked; deleting the commit is not enough.
 
 ## Agent memory
@@ -66,6 +68,6 @@ Types: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`. Files and folders use
 
 ## Developer tools are not dependencies
 
-Orca, Engram, Gentle AI and Gentle Shell are developer tools. They must not appear in
+Orca, Engram, Gentle AI, Gentle Shell and Floci UI are developer tools. They must not appear in
 `package.json`, the Lambda bundle, the Pulumi program or required CI checks. The project must build, test and
 deploy without them.
