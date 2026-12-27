@@ -46,6 +46,7 @@ test('a resource without a price is named, never counted as free in silence', ()
   assert.match(markdown, /total is incomplete.*users/);
   assert.match(row(markdown, 'users')!, /not priced.*added/);
   assert.equal(infraReport(having(logs, { retentionInDays: undefined })).unpriced.length, 1);
+  assert.equal(infraReport(having(logs, { logGroupClass: 'DELIVERY' })).unpriced.length, 1);
   // Removing it is fine, even if its price is removed too, but the cost before is not known.
   const removed = infraReport(program, [...program, table]);
   assert.deepEqual(removed.unpriced, []);
@@ -70,7 +71,7 @@ test('a setting that may have a cost is named, also in a free resource', () => {
 test('the details of each resource are in the report', () => {
   const { markdown } = infraReport(having(lambda, { ephemeralStorage: { size: 10240 } }), program);
   for (const part of ['HTTP API', 'Transfer out', 'Lambda requests', 'Lambda compute', 'Logs']) assert.match(markdown, new RegExp(`↳ ${part}`));
-  assert.match(markdown, /↳ Ephemeral storage \|  \|  \| - \| \$0\.0/);
+  assert.match(markdown, /↳ Ephemeral storage \|  \|  \| \$0\.00 \| \$0\.0[1-9]/);
 });
 
 test('the report says when nothing changes, also when only the application code does', () => {

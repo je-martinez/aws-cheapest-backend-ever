@@ -2,7 +2,7 @@
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { declared, type Resource } from '../infra/declared.ts';
-import { architectures, defaults, type Workload } from './model.ts';
+import { architectures, defaults, INCLUDED_EPHEMERAL_MB, type Workload } from './model.ts';
 import snapshot from './prices.json' with { type: 'json' };
 import { table, usd } from './report.ts';
 
@@ -25,7 +25,7 @@ const kinds: Record<string, Kind> = {
     price: (inputs) => {
       // Lambda's own defaults, when the program does not set them.
       const memoryMb = (inputs.memorySize as number | undefined) ?? 128;
-      const ephemeralMb = (inputs.ephemeralStorage as { size?: number } | undefined)?.size ?? 512;
+      const ephemeralMb = (inputs.ephemeralStorage as { size?: number } | undefined)?.size ?? INCLUDED_EPHEMERAL_MB;
       const [processor] = (inputs.architectures as string[] | undefined) ?? ['x86_64'];
       return {
         config: `${processor}, ${memoryMb} MB, ${ephemeralMb} MB of /tmp`,
@@ -89,9 +89,12 @@ const notPriced = ({ type, inputs }: Resource) => {
 function costs(resource: Resource, requests: number): [string, number][] {
   const { workload, parts = [] } = price(resource) ?? {};
   const model = architectures['HTTP API + Lambda']!({ ...defaults, ...workload, requests }, false);
-  return parts.filter((part) => part in model).map((part) => [part, model[part]!]);
+  return parts.map((part) => {
+    if (!(part in model)) throw new Error(`The cost model has no "${part}"`);
+    return [part, model[part]!];
+  });
 }
-const total = (resource: Resource, requests: number) => costs(resource, requests).reduce((sum, [, usd]) => sum + usd, 0);
+const total = (resource: Resource, requests: number) => costs(resource, requests).reduce((sum, [, amount]) => sum + amount, 0);
 
 export const monthlyInfra = (resources: Resource[], requests: number) =>
   resources.reduce((sum, resource) => sum + total(resource, requests), 0);
