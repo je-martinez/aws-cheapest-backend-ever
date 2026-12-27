@@ -158,12 +158,19 @@ table shows how much, if every request runs the function.
 Do not expose an unauthenticated function URL in production without a threat model. At least: who may call it, what one
 query can cost, what limits the rate, who gets the alert, and how to turn it off. Setting reserved concurrency to 0 turns it off.
 
+**Requests that API Gateway throttles are most likely free.** Its developer guide said so: "API Gateway-throttled requests are not charged when
+the request rate or burst rate exceeds the preconfigured limits"
+([copy of 2021-12-02](https://web.archive.org/web/20211202141251/https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-pricing.html)).
+The page covered API Gateway in general and did not name HTTP APIs. AWS has since removed it, and on 2026-12-26 we found no current page that
+confirms or contradicts it. If it still holds, a route limit also limits the bill: a limit of 10 requests/s costs about what the
+10 requests/s row shows, however many more arrive. Throttling is best effort, so this is not an exact maximum.
+
 A budget alert does not stop spending; it only tells you about it.
 
 ## Not modeled
 
 - A database, authentication, WAF, a custom domain, DNS, alarms, tracing and API Gateway access logs. The program has none of them.
-- Whether AWS bills the requests that throttling rejects. We did not find it in the pages we read.
+- Requests that a function URL rejects with 429. We did not find whether AWS bills them.
 - The CloudFront flat-rate Free plan ($0, with 1 million requests and 100 GB). Its page does not name function URLs as an origin.
 - Request bodies, because transfer into AWS is free, and responses over 512 KB, which HTTP API counts as several requests.
 - Other regions, taxes, support plans, Savings Plans and private discounts.
