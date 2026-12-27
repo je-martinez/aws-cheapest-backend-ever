@@ -99,6 +99,11 @@ const total = (resource: Resource, requests: number) => costs(resource, requests
 export const monthlyInfra = (resources: Resource[], requests: number) =>
   resources.reduce((sum, resource) => sum + total(resource, requests), 0);
 
+const SERVICES: Record<string, string> = { apigatewayv2: 'API Gateway', cloudwatch: 'CloudWatch', lambda: 'Lambda' };
+const service = ({ type }: Resource) => {
+  const name = type.split(/[:/]/)[1]!;
+  return SERVICES[name] ?? name;
+};
 const key = (r: Resource) => `${r.type} ${r.name}`;
 // The Lambda package is application code: it does not change what the resource costs.
 const settings = ({ inputs: { code, sourceCodeHash, ...rest } }: Resource) => rest;
@@ -117,12 +122,24 @@ export function infraReport(now: Resource[], before?: Resource[]) {
   const old = new Map(before?.map((r) => [key(r), r]));
   const current = new Map(now.map((r) => [key(r), r]));
 
-  const totals = [['Idle', 0], ['1M', 1e6], ['10M', 1e7]].map(([label, volume]) => {
-    const cost = monthlyInfra(now, volume as number);
-    if (!before) return [label as string, usd(cost)];
-    const was = monthlyInfra(before, volume as number);
-    return [label as string, usd(was), usd(cost), difference(cost - was)];
-  });
+  const totalRow = '**Total per month (approx.)**';
+  const volumes: [string, number][] = [['Idle', 0], ['1M requests', 1e6], ['10M requests', 1e7]];
+  const totals = (resources: Resource[]) => volumes.map(([, requests]) => monthlyInfra(resources, requests));
+  const [nowTotals, beforeTotals] = [totals(now), before && totals(before)];
+  const services = Map.groupBy(now.filter((r) => !isFree(r)), service);
+  const summary = [
+    ...[...services].sort(([a], [b]) => a.localeCompare(b)).map(([name, resources]) => [
+      name,
+      ...totals(resources).map((cost) => (resources.some(price) ? usd(cost) : 'not priced')),
+    ]),
+    [totalRow, ...nowTotals.map((cost) => `**${usd(cost)}**`)],
+    ...(beforeTotals
+      ? [
+          ['Before this PR', ...beforeTotals.map(usd)],
+          ['Difference', ...nowTotals.map((cost, i) => difference(cost - beforeTotals[i]!))],
+        ]
+      : []),
+  ];
 
   let changes = 0;
   const freeLast = (id: string) => Number(isFree((current.get(id) ?? old.get(id))!));
@@ -153,6 +170,9 @@ export function infraReport(now: Resource[], before?: Resource[]) {
     ]);
     return [row, ...details];
   });
+  const [nowAt1M, beforeAt1M] = [monthlyInfra(now, 1e6), monthlyInfra(before ?? [], 1e6)];
+  const bold = (cost: number) => `**${usd(cost)}**`;
+  rows.push([totalRow, '', '', ...(before ? [bold(beforeAt1M), bold(nowAt1M), difference(nowAt1M - beforeAt1M)] : [bold(nowAt1M)])]);
 
   const paid = now.filter((r) => !isFree(r)).length;
   const markdown = [
@@ -164,7 +184,7 @@ export function infraReport(now: Resource[], before?: Resource[]) {
       ? [`**The cost before this PR is incomplete, so the difference is not exact.** Not priced: ${unpricedBefore.join(', ')}.`]
       : []),
     ...(before ? [changes ? `Resources that this PR adds, changes or removes: ${changes}.` : 'This PR does not change the infrastructure or its cost.'] : []),
-    table(before ? ['Requests/month', 'Before', 'This PR', 'Difference'] : ['Requests/month', 'Cost'], totals),
+    table(['Service', ...volumes.map(([label]) => label)], summary),
     `**Resources declared: ${now.length}** (${paid} with a cost, ${now.length - paid} free). Costs at 1M requests a month:`,
     table(['Resource', 'Type', 'Configuration', ...(before ? ['Before', 'This PR', 'Change'] : ['Cost'])], rows, 3),
     '> [!IMPORTANT]\n> **The traffic is assumed:** requests, duration and response size. It matters most for the cost, and only ' +
@@ -173,7 +193,7 @@ export function infraReport(now: Resource[], before?: Resource[]) {
       'during cold starts, and the price of storing logs of the `INFREQUENT_ACCESS` class.',
     `An estimate, not a bill: list price in ${snapshot.region}, no free tier, prices from ${snapshot.fetched} and an ` +
       '[assumed workload](https://github.com/je-martinez/aws-cheapest-backend-ever/blob/main/docs/cost-model.md). ' +
-      'It shows what the Pulumi program declares, not what is deployed in AWS.' +
+      'It shows what the Pulumi program declares, not what is deployed in AWS. Amounts are rounded, so they may not add up exactly.' +
       (before ? ' Both columns use the prices and the workload of this PR.' : ''),
   ].join('\n\n');
   return { markdown, unpriced };

@@ -80,15 +80,14 @@ test('the details of each resource are in the report', () => {
 test('the report says when nothing changes, also when only the application code does', () => {
   const { markdown } = infraReport(program, having(lambda, { code: 'other.zip', sourceCodeHash: 'other' }));
   assert.match(markdown, /does not change the infrastructure or its cost/);
-  const total = usd(monthly('HTTP API + Lambda', { requests: 1e6 }));
-  assert.ok(markdown.includes(`| 1M | ${total} | ${total} | $0.00 |`));
+  assert.match(markdown, /^\| Difference \| \$0\.00 \| \$0\.00 \| \$0\.00 \|$/m);
   assert.equal(markdown.match(/\| none \|/g)?.length, program.length);
 });
 
 test('the report marks what is added, changed and removed', () => {
   const cheaper = infraReport(program, having(lambda, { memorySize: 1024 })).markdown;
   assert.match(row(cheaper, 'graphql')!, /arm64, 1024 MB, 512 MB of \/tmp → arm64, 256 MB, 512 MB of \/tmp .*\*\*changed\*\*/);
-  assert.match(cheaper, /^\| 1M \|.*\| -\$\d/m);
+  assert.match(cheaper, /^\| Difference \| \$0\.00 \| -\$\d.*\| -\$\d/m);
   const without = program.filter((r) => r.type !== logs);
   assert.match(row(infraReport(program, without).markdown, 'logs')!, /\| - \| \$[\d.]+ \| \*\*added\*\*/);
   assert.match(row(infraReport(without, program).markdown, 'logs')!, /\| \$[\d.]+ \| - \| \*\*removed\*\*/);
@@ -97,12 +96,28 @@ test('the report marks what is added, changed and removed', () => {
 test('the order of the resources does not change the cost', () => {
   const small = having(lambda, { memorySize: 128 }); // With these prices, the sum differs by 4e-15.
   const { markdown } = infraReport(small.toReversed(), small);
-  assert.equal(markdown.match(/\| \$0\.00 \|$/gm)?.length, 3);
+  assert.match(markdown, /^\| Difference \| \$0\.00 \| \$0\.00 \| \$0\.00 \|$/m);
 });
 
 test('without a readable base, the report still has the current cost', () => {
   const { status, stdout } = spawnSync(process.execPath, ['cost/infra.ts', process.cwd(), '/no-such-base'], { encoding: 'utf8' });
   assert.equal(status, 0);
   assert.match(stdout, /could not be read/);
-  assert.match(stdout, /^\| 1M \| \$[\d.]+ \|$/m);
+  assert.match(stdout, /^\| \*\*Total per month \(approx\.\)\*\* \| \*\*\$0\.00\*\* \| \*\*\$[\d.]+\*\* \|/m);
+  assert.doesNotMatch(stdout, /Difference/);
+});
+
+test('the summary has the monthly cost of each service and the total', () => {
+  const bold = (requests: number) => `**${usd(monthly('HTTP API + Lambda', { requests }))}**`;
+  const total = `| **Total per month (approx.)** | ${bold(0)} | ${bold(1e6)} | ${bold(1e7)} |`;
+  const { markdown } = infraReport(program, program);
+  assert.ok(markdown.includes(total), total);
+  for (const service of ['API Gateway', 'CloudWatch', 'Lambda']) {
+    assert.match(markdown, new RegExp(`^\\| ${service} \\| \\$0\\.00 \\| \\$[\\d.]+ \\| \\$[\\d.]+ \\|$`, 'm'));
+  }
+  // The details end with the same total.
+  assert.ok(markdown.includes(`| **Total per month (approx.)** |  |  | ${bold(1e6)} | ${bold(1e6)} | $0.00 |`));
+  // A service without a price is not shown as $0.
+  const table = { type: 'aws:dynamodb/table:Table', name: 'users', inputs: {}, provider: undefined };
+  assert.match(infraReport([...program, table]).markdown, /^\| dynamodb \| not priced \| not priced \| not priced \|$/m);
 });

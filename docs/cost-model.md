@@ -170,8 +170,8 @@ A budget alert does not stop spending; it only tells you about it.
 
 ## The cost comment on each PR
 
-CI runs `pnpm cost:infra` on every PR and keeps one comment with the monthly cost, every resource and what the PR adds, changes or
-removes. To see it before opening the PR, run `pnpm cost:infra main`.
+CI runs `pnpm cost:infra` on every PR and keeps one comment with a summary of the monthly cost of each service and the total, every
+resource, and what the PR adds, changes or removes. To see it before opening the PR, run `pnpm cost:infra main`.
 
 It runs the Pulumi program with mocks, without AWS, an emulator or state, and prices the resources it declares. These settings
 come from the program; the traffic and the rest come from the assumptions above:
