@@ -8,7 +8,7 @@ export const HOURS = 730; // An average month, as in the AWS Pricing Calculator.
 export const KB_PER_GB = 1024 ** 2;
 
 export const defaults = {
-  requests: 0,
+  requests: 0, // The report sets it; its volumes are in cost/report.ts.
   retryRate: 0.01, // Extra requests sent by clients. API Gateway and function URLs do not retry.
   durationMs: 50,
   coldStartRate: 0.01,
@@ -90,12 +90,16 @@ export function monthly(name: string, workload: Partial<Workload>, free = false)
   return Object.values(costs).reduce((a, b) => a + b, 0);
 }
 
-/** Requests per month from which `a` costs at least as much as `b`, at list price; undefined if never below 1 billion. */
+/**
+ * Requests per month from which `a`, cheaper at first, costs at least as much as `b`, at list price.
+ * Undefined if `a` is still cheaper at 1 billion. Throws if `a` is not cheaper at first.
+ */
 export function breakEven(a: string, b: string): number | undefined {
   let low = 1;
   let high = 1e9;
   const reached = (requests: number) => monthly(a, { requests }) >= monthly(b, { requests });
-  if (reached(low) || !reached(high)) return undefined;
+  if (reached(low)) throw new Error(`${a} is never cheaper than ${b}`);
+  if (!reached(high)) return undefined;
   while (high - low > 1) {
     const middle = Math.floor((low + high) / 2);
     if (reached(middle)) high = middle;

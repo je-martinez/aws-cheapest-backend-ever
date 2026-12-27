@@ -35,3 +35,9 @@ test('an idle month costs nothing, except for the server', () => {
 test('the document has the tables of the current model and prices', () => {
   assert.ok(readFileSync('docs/cost-model.md', 'utf8').includes(report()), 'run `pnpm cost` and copy its output to docs/cost-model.md');
 });
+
+test('the text of README and the document has the current total', () => {
+  const total = `$${monthly('HTTP API + Lambda', { requests: 1e6 }).toFixed(2)}`;
+  assert.ok(readFileSync('README.md', 'utf8').includes(`would cost about ${total}`));
+  assert.ok(readFileSync('docs/cost-model.md', 'utf8').includes(`costs ${total} a month for 1 million`));
+});

@@ -17,10 +17,11 @@ From about 3 million requests a month, the smallest always-on server costs less 
 
 ```sh
 pnpm cost           # prints the tables below, offline, from cost/prices.json
-pnpm cost:prices    # downloads the latest prices; then review the diff
+pnpm cost:prices    # downloads the latest prices; then review the diff and update the totals in the text
 ```
 
-To try another workload, change `defaults` in [cost/model.ts](../cost/model.ts). `pnpm test` fails if this document does
+To try another workload, change `defaults` in [cost/model.ts](../cost/model.ts); the volumes are in
+[cost/report.ts](../cost/report.ts). `pnpm test` fails if this document does
 not have the output of `pnpm cost`.
 
 ### Where the prices come from
@@ -99,7 +100,7 @@ None of these was measured on AWS. The duration matters most: replace it with th
 | HTTP API + Lambda = Lightsail server, 0.5 GB | 2.7M |
 | Function URL + Lambda = Lightsail server, 0.5 GB | 6.1M |
 | HTTP API + Lambda = Lambda Web Function | 3.1M |
-| Function URL + Lambda = Lambda Web Function | none |
+| Function URL + Lambda = Lambda Web Function | none below 1,000M |
 
 ### Cost of abuse
 

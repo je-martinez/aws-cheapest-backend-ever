@@ -1,5 +1,6 @@
 // Writes cost/prices.json from the AWS Price List bulk files: public URLs, no AWS account and no credentials.
-// `pnpm cost:prices` takes the latest prices. Review the diff, then copy the new `pnpm cost` output to the report.
+// `pnpm cost:prices` takes the latest prices. Review the diff, units included. Then copy the new
+// `pnpm cost` output to docs/cost-model.md, and update the totals in the text of that document and in README.md.
 import { writeFileSync } from 'node:fs';
 
 const HOST = 'https://pricing.us-east-1.amazonaws.com';
@@ -63,6 +64,9 @@ async function fetchService([service, names]: [string, Record<string, string>]) 
         usd: Number(d.pricePerUnit.USD),
       }))
       .sort((a, b) => a.from - b.from);
+    if (tiers.some((t) => ![t.from, t.to ?? 0, t.usd].every(Number.isFinite))) {
+      throw new Error(`${service} ${usagetype}: a price or a tier limit is not a number`);
+    }
     return [name, { sku, usagetype, tiers }];
   });
   return { source: [service, { published: list.publicationDate, url }], prices };
