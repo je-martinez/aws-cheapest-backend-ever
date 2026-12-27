@@ -53,24 +53,29 @@ Floci stores the request limit but does not apply it, so only AWS can test it.
 | Endpoint | This worktree's Floci, on `127.0.0.1` | AWS; custom endpoints are ignored |
 | Region | `us-east-1`, from the stack file | The same |
 | Wrong account | Not applicable | The provider stops before it changes anything |
-| State | `.pulumi-state/` in the worktree | `.pulumi-state/aws-dev-<account>/` in the **main checkout** |
+| State | `.pulumi-state/` in the worktree | `.pulumi-state-aws/<account>/` in the **main checkout** |
 
 ## 1. Prepare
 
 1. Get the owner's approval for this deployment, and agree when it will be removed.
 2. Set a budget **before** deploying. See [Budgets](#budgets-and-their-limits).
 3. Create a profile only for this account, with temporary credentials: `aws configure sso --profile cheapest-backend`. Do not use the root user.
-4. Choose a passphrase for the state and keep it in a password manager. `destroy` needs it.
+4. Choose a passphrase for the state and keep it in a password manager: the next commands ask for it.
 5. In the shell that you will use, and not in `.env` or a shell profile:
 
 ```sh
 export AWS_DEV_ACCOUNT_ID=<12 digits>
 export AWS_DEV_PROFILE=cheapest-backend
-aws sts get-caller-identity --profile "$AWS_DEV_PROFILE"    # must show that account
+# The AWS CLI with the same settings as the script: this profile, and never the endpoint of Floci.
+aws_dev() {
+  env -u AWS_CONFIG_FILE -u AWS_SHARED_CREDENTIALS_FILE AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true \
+    aws --profile "$AWS_DEV_PROFILE" --region us-east-1 "$@"
+}
+aws_dev sts get-caller-identity --query Account --output text    # must be that account
 ```
 
 Pulumi asks for the passphrase, or reads it from `PULUMI_CONFIG_PASSPHRASE`. The first command adds an `encryptionsalt` to
-`infra/Pulumi.aws-dev.yaml`. You do not need to commit it: the state has it too.
+`infra/Pulumi.aws-dev.yaml`. Do not commit it. Another worktree creates its own, which is harmless because this stack has no secrets.
 
 ## 2. Preview
 
@@ -103,17 +108,19 @@ A pass also shows that the invoke permission works, which [Floci cannot detect](
 ```sh
 # Both must print the same hash.
 pnpm -s pulumi aws-dev stack output artifactSha256
-aws lambda get-function-configuration --function-name cheapest-backend-graphql \
-  --query CodeSha256 --output text --profile "$AWS_DEV_PROFILE" --region us-east-1
+aws_dev lambda get-function-configuration --function-name cheapest-backend-graphql \
+  --query CodeSha256 --output text
 
 # The real durations, to replace the assumed 50 ms in the cost model.
-aws logs filter-log-events --log-group-name /aws/lambda/cheapest-backend-graphql --filter-pattern REPORT \
-  --query 'events[].message' --output text --profile "$AWS_DEV_PROFILE" --region us-east-1
+aws_dev logs filter-log-events --log-group-name /aws/lambda/cheapest-backend-graphql --filter-pattern REPORT \
+  --query 'events[].message' --output text
 ```
 
 Remove the account ID and request IDs before you paste any output in an issue: this repository is public.
 
 ## 5. Remove
+
+In a new shell, repeat step 5 of [Prepare](#1-prepare) first. It must show the account that you deployed to.
 
 ```sh
 pnpm build
@@ -126,20 +133,17 @@ pnpm pulumi aws-dev destroy
 - [ ] The budget and the profile are removed, if nothing else uses them.
 
 ```sh
-aws lambda list-functions --query "Functions[?FunctionName=='cheapest-backend-graphql'].FunctionName" \
-  --output text --profile "$AWS_DEV_PROFILE" --region us-east-1
-aws apigatewayv2 get-apis --query "Items[?Name=='cheapest-backend-graphql'].ApiId" \
-  --output text --profile "$AWS_DEV_PROFILE" --region us-east-1
-aws logs describe-log-groups --log-group-name-prefix /aws/lambda/cheapest-backend-graphql \
-  --query 'logGroups[].logGroupName' --output text --profile "$AWS_DEV_PROFILE" --region us-east-1
-aws iam list-roles --query "Roles[?RoleName=='cheapest-backend-graphql'].RoleName" \
-  --output text --profile "$AWS_DEV_PROFILE" --region us-east-1
+aws_dev lambda list-functions --query "Functions[?FunctionName=='cheapest-backend-graphql'].FunctionName" --output text
+aws_dev apigatewayv2 get-apis --query "Items[?Name=='cheapest-backend-graphql'].ApiId" --output text
+aws_dev logs describe-log-groups --log-group-name-prefix /aws/lambda/cheapest-backend-graphql \
+  --query 'logGroups[].logGroupName' --output text
+aws_dev iam list-roles --query "Roles[?RoleName=='cheapest-backend-graphql'].RoleName" --output text
 ```
 
-An error is not an empty result: run it again until it works. If the state or the passphrase is lost, delete by hand what these
+An error is not an empty result: run it again until it works. If the state is lost, delete by hand what these
 commands find: first the API, then the function, the log group and the role.
 
-**Do not delete `.pulumi-state/` in the main checkout while something is deployed.** Git ignores it, so `git clean -fdx` deletes it.
+**Do not delete `.pulumi-state-aws/` in the main checkout while something is deployed.** Git ignores it, so `git clean -fdx` deletes it.
 
 ## Budgets and their limits
 

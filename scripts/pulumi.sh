@@ -41,7 +41,8 @@ case $stack in
     ;;
   aws-dev)
     # import, refresh and destroy do not run the program, so its check in infra/target.ts is not enough.
-    if ! printf %s "$account" | grep -Eqx '[0-9]{12}'; then
+    case $account in *[!0-9]*) account= ;; esac
+    if [ "${#account}" -ne 12 ]; then
       echo 'aws-dev uses a real AWS account. With approval, set AWS_DEV_ACCOUNT_ID to its account ID' >&2
       exit 1
     fi
@@ -56,8 +57,10 @@ case $stack in
     unset FLOCI_ENDPOINT PULUMI_RUN_PROGRAM
     # Worktrees are deleted after a merge. With the state in one, its AWS resources would stay without an owner.
     # One state for each account: `up` in another account would forget the resources of the first one.
+    if [ ! -e "$root/.git" ]; then echo 'aws-dev keeps its state next to the repository: use a Git checkout' >&2; exit 1; fi
+    unset GIT_DIR GIT_COMMON_DIR
     git_dir=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)
-    state="$(dirname "$git_dir")/.pulumi-state/aws-dev-$account"
+    state="$(dirname "$git_dir")/.pulumi-state-aws/$account"
     ;;
   *) echo "Unknown stack: $stack" >&2; exit 1 ;;
 esac

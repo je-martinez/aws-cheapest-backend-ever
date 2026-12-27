@@ -16,7 +16,7 @@ and nothing may stay in AWS after the removal.
 |---|---|---|
 | Opt-in | `aws-dev` needs `AWS_DEV_ACCOUNT_ID` and `AWS_DEV_PROFILE`, and rejects the profile `default` | An active AWS session is not an approval |
 | Shell settings | The script removes every other `AWS_*` variable and `FLOCI_ENDPOINT`, and ignores custom endpoints | Only the two variables decide the target |
-| State | `.pulumi-state/aws-dev-<account>/` in the main checkout | We delete worktrees after a merge. A state inside one would be lost, and its resources would stay in AWS |
+| State | `.pulumi-state-aws/<account>/` in the main checkout | We delete worktrees after a merge. A state inside one would be lost, and its resources would stay in AWS. It is apart from `.pulumi-state/`, which is safe to delete to reset Floci |
 | Request limit | 10 requests/s with bursts of 20, for every route | ADR-0003 asks for one. It is far above what a test needs, and costs about $47 if somebody uses all of it for a month |
 | Lambda concurrency | Not reserved | It can fail in a new account, and the request limit already covers the only entry |
 | Budget | Created by hand, before the stack | It needs an email address, and it must outlive the stack |

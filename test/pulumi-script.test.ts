@@ -18,8 +18,12 @@ writeFileSync(
   { mode: 0o755 },
 );
 
+// Without the environment and the settings of this machine: from a Git hook, GIT_DIR would point to the real repository.
 const git = (...args: string[]) => {
-  const { status, stderr } = spawnSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' });
+  const { status, stderr } = spawnSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, HOME: root, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
+  });
   assert.equal(status, 0, stderr);
 };
 git('init', '-q');
@@ -75,10 +79,10 @@ test('only local-floci accepts another state folder, and each AWS account has it
   const backend = (stack: string, e = {}) => run([stack, 'up'], e).stdout.match(/^PULUMI_BACKEND_URL=(.*)$/m)?.[1];
   assert.equal(backend('local-floci'), `file://${root}/.pulumi-state`);
   assert.equal(backend('local-floci', env), `file://${root}/other-state`);
-  assert.equal(backend('aws-dev', env), `file://${root}/.pulumi-state/aws-dev-111122223333`);
+  assert.equal(backend('aws-dev', env), `file://${root}/.pulumi-state-aws/111122223333`);
   // With one state for both, `up` in the second account would forget what is in the first one.
   const other = { ...approved, AWS_DEV_ACCOUNT_ID: '444455556666' };
-  assert.equal(backend('aws-dev', other), `file://${root}/.pulumi-state/aws-dev-444455556666`);
+  assert.equal(backend('aws-dev', other), `file://${root}/.pulumi-state-aws/444455556666`);
 });
 
 test('local-floci does not start Pulumi when Floci is not running', () => {
@@ -97,6 +101,9 @@ for (const command of ['up', 'import', 'refresh', 'destroy']) {
       ['AWS_DEV_ACCOUNT_ID', undefined],
       ['AWS_DEV_ACCOUNT_ID', ''],
       ['AWS_DEV_ACCOUNT_ID', 'yes'],
+      ['AWS_DEV_ACCOUNT_ID', '1111222233334'],
+      ['AWS_DEV_ACCOUNT_ID', '2'],
+      ['AWS_DEV_ACCOUNT_ID', '111122223333\n444455556666'],
       ['AWS_DEV_PROFILE', undefined],
       ['AWS_DEV_PROFILE', ''],
       ['AWS_DEV_PROFILE', 'default'],
@@ -135,8 +142,17 @@ test('the aws-dev state is in the main checkout, so removing a worktree does not
   git('worktree', 'add', '-q', worktree);
   cpSync(join(root, 'scripts'), join(worktree, 'scripts'), { recursive: true });
   symlinkSync(join(root, '.pulumi'), join(worktree, '.pulumi'));
-  const { stdout } = run(['aws-dev', 'up'], approved, worktree);
-  assert.match(stdout, new RegExp(`^PULUMI_BACKEND_URL=file://${root}/.pulumi-state/aws-dev-111122223333$`, 'm'));
+  const { stdout } = run(['aws-dev', 'up'], { ...approved, GIT_DIR: '/other/.git', GIT_COMMON_DIR: '/other/.git' }, worktree);
+  assert.match(stdout, new RegExp(`^PULUMI_BACKEND_URL=file://${root}/.pulumi-state-aws/111122223333$`, 'm'));
+});
+
+test('aws-dev does not put its state in another repository that contains this folder', () => {
+  const copy = join(root, 'copy');
+  cpSync(join(root, 'scripts'), join(copy, 'scripts'), { recursive: true });
+  const { status, stdout, stderr } = run(['aws-dev', 'up'], approved, copy);
+  assert.notEqual(status, 0);
+  assert.equal(stdout, '');
+  assert.match(stderr, /Git checkout/);
 });
 
 test('any other stack does not start Pulumi', () => {

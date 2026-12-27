@@ -8,7 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const url = process.env.GRAPHQL_URL ?? '';
 const floci = /^http:\/\/127\.0\.0\.1:\d+\/execute-api\/[^/]+\/\$default\/graphql$/;
 const aws = /^https:\/\/[a-z0-9]+\.execute-api\.us-east-1\.amazonaws\.com\/graphql$/;
-assert.ok(floci.test(url) || aws.test(url), 'run it with: pnpm test:e2e');
+assert.ok(floci.test(url) || aws.test(url), `GRAPHQL_URL is "${url}". Run pnpm test:e2e, or see docs/aws-deployment.md`);
 
 const send = (body: string, target = url) =>
   fetch(target, {
