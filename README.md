@@ -156,6 +156,17 @@ invoke permission: this API, /graphql only                       '-- log group: 
 
 It outputs `graphqlUrl` and `artifactSha256`, the SHA-256 of `dist/lambda.zip` in the format of Lambda's `CodeSha256`.
 
+## Monthly cost
+
+At list price in `us-east-1`, 1 million requests a month would cost about $1.81, and an idle month nothing. This is an estimate
+from published prices and an assumed workload, not a bill. [The cost model](docs/cost-model.md) compares five architectures and
+[ADR-0003](docs/decisions/ADR-0003-cheapest-practical-architecture.md) explains the choice.
+
+```sh
+pnpm cost           # prints the estimate; no AWS account
+pnpm cost:prices    # updates cost/prices.json from the public AWS price list
+```
+
 ## Start working
 
 ```sh

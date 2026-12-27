@@ -1,0 +1,380 @@
+{
+  "region": "us-east-1",
+  "fetched": "2026-12-26",
+  "sources": {
+    "AWSLambda": {
+      "published": "2026-12-10T23:59:12Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/20261210235912/us-east-1/index.json"
+    },
+    "AmazonApiGateway": {
+      "published": "2026-12-10T17:54:45Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/us-east-1/index.json"
+    },
+    "AmazonCloudWatch": {
+      "published": "2026-12-17T17:17:58Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/us-east-1/index.json"
+    },
+    "AWSDataTransfer": {
+      "published": "2026-12-16T20:12:15Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/us-east-1/index.json"
+    },
+    "AmazonCloudFront": {
+      "published": "2026-12-18T17:53:04Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudFront/20261218175304/index.json"
+    },
+    "AmazonLightsail": {
+      "published": "2026-12-07T22:03:56Z",
+      "url": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonLightsail/20261207220356/us-east-1/index.json"
+    }
+  },
+  "prices": {
+    "requestArm": {
+      "sku": "K7BX6567RJ67A2KE",
+      "usagetype": "Request-ARM",
+      "tiers": [
+        {
+          "unit": "Requests",
+          "from": 0,
+          "to": null,
+          "usd": 2e-7
+        }
+      ]
+    },
+    "requestX86": {
+      "sku": "GU2ZS9HVP6QTQ7KE",
+      "usagetype": "Request",
+      "tiers": [
+        {
+          "unit": "Requests",
+          "from": 0,
+          "to": null,
+          "usd": 2e-7
+        }
+      ]
+    },
+    "gbSecondArm": {
+      "sku": "72SBSFWPMDTH8S3J",
+      "usagetype": "Lambda-GB-Second-ARM",
+      "tiers": [
+        {
+          "unit": "Lambda-GB-Second",
+          "from": 0,
+          "to": 7500000000,
+          "usd": 0.0000133334
+        },
+        {
+          "unit": "Lambda-GB-Second",
+          "from": 7500000000,
+          "to": 18750000000,
+          "usd": 0.0000120001
+        },
+        {
+          "unit": "Lambda-GB-Second",
+          "from": 18750000000,
+          "to": null,
+          "usd": 0.0000106667
+        }
+      ]
+    },
+    "gbSecondX86": {
+      "sku": "TG3M4CAGBA3NYQBH",
+      "usagetype": "Lambda-GB-Second",
+      "tiers": [
+        {
+          "unit": "Lambda-GB-Second",
+          "from": 0,
+          "to": 6000000000,
+          "usd": 0.0000166667
+        },
+        {
+          "unit": "Lambda-GB-Second",
+          "from": 6000000000,
+          "to": 15000000000,
+          "usd": 0.000015
+        },
+        {
+          "unit": "Lambda-GB-Second",
+          "from": 15000000000,
+          "to": null,
+          "usd": 0.0000133334
+        }
+      ]
+    },
+    "provisionedConcurrencyArm": {
+      "sku": "MV7PTBS82AVCMXJJ",
+      "usagetype": "Lambda-Provisioned-Concurrency-ARM",
+      "tiers": [
+        {
+          "unit": "Lambda-GB-Second",
+          "from": 0,
+          "to": null,
+          "usd": 0.0000033334
+        }
+      ]
+    },
+    "webRequest": {
+      "sku": "NF4DBCNTEKETXKQS",
+      "usagetype": "Lambda-Web-Request-ARM",
+      "tiers": [
+        {
+          "unit": "Request",
+          "from": 0,
+          "to": null,
+          "usd": 3e-7
+        }
+      ]
+    },
+    "webCpuSecond": {
+      "sku": "XRW2VTCSHH33V62K",
+      "usagetype": "Lambda-Web-vCPU-Second-ARM",
+      "tiers": [
+        {
+          "unit": "vCPU-Seconds",
+          "from": 0,
+          "to": null,
+          "usd": 0.0000276944
+        }
+      ]
+    },
+    "webGbSecond": {
+      "sku": "SNWAKSKASW2SQFG5",
+      "usagetype": "Lambda-Web-Memory-GB-Second-ARM",
+      "tiers": [
+        {
+          "unit": "GB-Seconds",
+          "from": 0,
+          "to": null,
+          "usd": 0.0000036667
+        }
+      ]
+    },
+    "freeRequests": {
+      "sku": "ZQVCC2M69R4S79XS",
+      "usagetype": "Global-Request",
+      "tiers": [
+        {
+          "unit": "Request",
+          "from": 0,
+          "to": 1000000,
+          "usd": 0
+        }
+      ]
+    },
+    "freeGbSeconds": {
+      "sku": "4VCGJ7EG8PJVZG7S",
+      "usagetype": "Global-Lambda-GB-Second",
+      "tiers": [
+        {
+          "unit": "Lambda-GB-Second",
+          "from": 0,
+          "to": 400000,
+          "usd": 0
+        }
+      ]
+    },
+    "httpApiRequest": {
+      "sku": "FC2TWT2UEPTBKVBX",
+      "usagetype": "USE1-ApiGatewayHttpRequest",
+      "tiers": [
+        {
+          "unit": "Requests",
+          "from": 0,
+          "to": 300000000,
+          "usd": 0.000001
+        },
+        {
+          "unit": "Requests",
+          "from": 300000000,
+          "to": null,
+          "usd": 9e-7
+        }
+      ]
+    },
+    "logIngestion": {
+      "sku": "96K55R2PV3ZZZ3AM",
+      "usagetype": "DataProcessing-Bytes",
+      "tiers": [
+        {
+          "unit": "GB",
+          "from": 0,
+          "to": null,
+          "usd": 0.5
+        }
+      ]
+    },
+    "logStorage": {
+      "sku": "JRHJQ2UMPUB5K73A",
+      "usagetype": "TimedStorage-ByteHrs",
+      "tiers": [
+        {
+          "unit": "GB-Mo",
+          "from": 0,
+          "to": null,
+          "usd": 0.03
+        }
+      ]
+    },
+    "freeLogIngestion": {
+      "sku": "SSNSJENVU973ECHE",
+      "usagetype": "Global-DataProcessing-Bytes",
+      "tiers": [
+        {
+          "unit": "GB",
+          "from": 0,
+          "to": 5,
+          "usd": 0
+        }
+      ]
+    },
+    "freeLogStorage": {
+      "sku": "6XTVPDAM3VF25UTA",
+      "usagetype": "Global-TimedStorage-ByteHrs",
+      "tiers": [
+        {
+          "unit": "GB-Mo",
+          "from": 0,
+          "to": 5,
+          "usd": 0
+        }
+      ]
+    },
+    "transferOut": {
+      "sku": "HQEH3ZWJVT46JHRG",
+      "usagetype": "DataTransfer-Out-Bytes",
+      "tiers": [
+        {
+          "unit": "GB",
+          "from": 0,
+          "to": 10240,
+          "usd": 0.09
+        },
+        {
+          "unit": "GB",
+          "from": 10240,
+          "to": 51200,
+          "usd": 0.085
+        },
+        {
+          "unit": "GB",
+          "from": 51200,
+          "to": 153600,
+          "usd": 0.07
+        },
+        {
+          "unit": "GB",
+          "from": 153600,
+          "to": null,
+          "usd": 0.05
+        }
+      ]
+    },
+    "freeTransferOut": {
+      "sku": "PB257JUQ8U6E6UPM",
+      "usagetype": "Global-DataTransfer-Out-Bytes",
+      "tiers": [
+        {
+          "unit": "GB",
+          "from": 0,
+          "to": 100,
+          "usd": 0
+        }
+      ]
+    },
+    "cdnRequest": {
+      "sku": "DCX5PSWXNPZDK63Q",
+      "usagetype": "US-Requests-HTTPS-Proxy",
+      "tiers": [
+        {
+          "unit": "Requests",
+          "from": 0,
+          "to": null,
+          "usd": 0.000001
+        }
+      ]
+    },
+    "cdnTransferOut": {
+      "sku": "GV2WFGX37Q9PDSHF",
+      "usagetype": "US-DataTransfer-Out-Bytes",
+      "tiers": [
+        {
+          "unit": "GB",
+          "from": 0,
+          "to": 10240,
+          "usd": 0.085
+        },
+        {
+          "unit": "GB",
+          "from": 10240,
+          "to": 51200,
+          "usd": 0.08
+        },
+        {
+          "unit": "GB",
+          "from": 51200,
+          "to": 153600,
+          "usd": 0.06
+        },
+        {
+          "unit": "GB",
+          "from": 153600,
+          "to": 512000,
+          "usd": 0.04
+        },
+        {
+          "unit": "GB",
+          "from": 512000,
+          "to": 1048576,
+          "usd": 0.03
+        },
+        {
+          "unit": "GB",
+          "from": 1048576,
+          "to": 5242880,
+          "usd": 0.025
+        },
+        {
+          "unit": "GB",
+          "from": 5242880,
+          "to": null,
+          "usd": 0.02
+        }
+      ]
+    },
+    "freeCdnRequests": {
+      "sku": "8TR9SADHNBYGFMTW",
+      "usagetype": "Global-Requests-Tier1",
+      "tiers": [
+        {
+          "unit": "Requests",
+          "from": 0,
+          "to": 10000000,
+          "usd": 0
+        }
+      ]
+    },
+    "freeCdnTransferOut": {
+      "sku": "J8CRHQCUHGEX3EFR",
+      "usagetype": "Global-DataTransfer-Out-Bytes",
+      "tiers": [
+        {
+          "unit": "GB",
+          "from": 0,
+          "to": 1024,
+          "usd": 0
+        }
+      ]
+    },
+    "smallestServerHour": {
+      "sku": "U889FW8J4XS8752T",
+      "usagetype": "USE1-BundleUsage:0.5GB",
+      "tiers": [
+        {
+          "unit": "Hrs",
+          "from": 0,
+          "to": null,
+          "usd": 0.00672
+        }
+      ]
+    }
+  }
+}

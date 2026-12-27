@@ -10,6 +10,8 @@
     "typecheck": "tsc",
     "build": "sh scripts/build.sh",
     "pulumi": "sh scripts/pulumi.sh",
+    "cost": "node cost/report.ts",
+    "cost:prices": "node cost/fetch-prices.ts",
     "test": "pnpm build && node --test",
     "test:e2e": "pnpm build && sh scripts/e2e.sh"
   },
