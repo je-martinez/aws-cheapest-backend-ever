@@ -129,5 +129,11 @@ test('the summary has the monthly cost of each service and the total', () => {
   assert.match(stage, /^\| API Gateway \| \$0\.00 \+ not priced \|/m);
   // A service without a price is not shown as $0.
   const table = { type: 'aws:dynamodb/table:Table', name: 'users', inputs: {}, provider: undefined };
+  const added = infraReport([...program, table], program).markdown;
+  assert.match(added, /^\| Difference \| \$0\.00 \+ not priced \| \$0\.00 \+ not priced \|/m);
+  const removed = infraReport(program, [...program, table]).markdown;
+  assert.match(removed, /^\| Before this PR \| \$0\.00 \+ not priced \|/m);
+  assert.match(removed, /^\| Difference \| \$0\.00 \+ not priced \|/m);
+  assert.match(removed, /^\| \*\*Total per month \(approx\.\)\*\* \|  \|  \| \*\*\$[\d.]+ \+ not priced\*\* \| \*\*\$[\d.]+\*\* \| \$0\.00 \+ not priced \|$/m);
   assert.match(infraReport([...program, table]).markdown, /^\| dynamodb \| not priced \| not priced \| not priced \|$/m);
 });

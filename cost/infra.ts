@@ -105,6 +105,7 @@ const service = ({ type }: Resource) => {
   return SERVICES[name] ?? name;
 };
 const DETAIL_REQUESTS = 1e6; // The volume of the table with every resource.
+const DETAIL_LABEL = `${DETAIL_REQUESTS / 1e6}M requests`;
 const key = (r: Resource) => `${r.type} ${r.name}`;
 // The Lambda package is application code: it does not change what the resource costs.
 const settings = ({ inputs: { code, sourceCodeHash, ...rest } }: Resource) => rest;
@@ -124,7 +125,7 @@ export function infraReport(now: Resource[], before?: Resource[]) {
   const current = new Map(now.map((r) => [key(r), r]));
 
   const totalRow = '**Total per month (approx.)**';
-  const volumes: [string, number][] = [['Idle', 0], ['1M requests', DETAIL_REQUESTS], ['10M requests', 1e7]];
+  const volumes: [string, number][] = [['Idle', 0], [DETAIL_LABEL, DETAIL_REQUESTS], ['10M requests', 1e7]];
   const totals = (resources: Resource[]) => volumes.map(([, requests]) => monthlyInfra(resources, requests));
   /** A cost that says when something in it has no price. */
   const amount = (cost: number, resources: Resource[]) => {
@@ -134,7 +135,7 @@ export function infraReport(now: Resource[], before?: Resource[]) {
   const [nowTotals, beforeTotals] = [totals(now), before && totals(before)];
   const nowCells = nowTotals.map((cost) => `**${amount(cost, now)}**`);
   const beforeCells = beforeTotals?.map((cost) => amount(cost, before!));
-  const differences = beforeTotals && nowTotals.map((cost, i) => difference(cost - beforeTotals[i]!));
+  const differences = beforeTotals && nowTotals.map((cost, i) => difference(cost - beforeTotals[i]!) + (unpriced.length || unpricedBefore.length ? ' + not priced' : ''));
   const services = Map.groupBy(now.filter((r) => !isFree(r) || notPriced(r).length), service);
   const summary = [
     ...[...services].sort(([a], [b]) => a.localeCompare(b)).map(([name, resources]) => [
@@ -174,8 +175,8 @@ export function infraReport(now: Resource[], before?: Resource[]) {
     ]);
     return [row, ...details];
   });
-  const at1M = volumes.findIndex(([, requests]) => requests === DETAIL_REQUESTS);
-  rows.push([totalRow, '', '', ...(beforeCells ? [`**${beforeCells[at1M]}**`, nowCells[at1M]!, differences![at1M]!] : [nowCells[at1M]!])]);
+  const detail = volumes.findIndex(([, requests]) => requests === DETAIL_REQUESTS);
+  rows.push([totalRow, '', '', ...(beforeCells ? [`**${beforeCells[detail]}**`, nowCells[detail]!, differences![detail]!] : [nowCells[detail]!])]);
 
   const paid = now.filter((r) => !isFree(r)).length;
   const markdown = [
@@ -188,7 +189,7 @@ export function infraReport(now: Resource[], before?: Resource[]) {
       : []),
     ...(before ? [changes ? `Resources that this PR adds, changes or removes: ${changes}.` : 'This PR does not change the infrastructure or its cost.'] : []),
     table(['Service', ...volumes.map(([label]) => label)], summary),
-    `**Resources declared: ${now.length}** (${paid} with a cost, ${now.length - paid} free). Costs at 1M requests a month:`,
+    `**Resources declared: ${now.length}** (${paid} with a cost, ${now.length - paid} free). Costs at ${DETAIL_LABEL} a month:`,
     table(['Resource', 'Type', 'Configuration', ...(before ? ['Before', 'This PR', 'Change'] : ['Cost'])], rows, 3),
     '> [!IMPORTANT]\n> **The traffic is assumed:** requests, duration and response size. It matters most for the cost, and only ' +
       'measuring a real deployment can correct it.',
