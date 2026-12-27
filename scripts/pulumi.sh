@@ -12,11 +12,15 @@ export PULUMI_HOME="$root/.pulumi" PULUMI_SKIP_UPDATE_CHECK=true
 # Otherwise Pulumi runs the language plugin of another installed version, as on GitHub's runners.
 export PATH="$PULUMI_HOME/bin:$PATH"
 
+account=${AWS_DEV_ACCOUNT_ID:-}
+profile=${AWS_DEV_PROFILE:-}
+# Neither target inherits a credential, profile, region or endpoint from the shell.
+for var in $(env | sed -n 's/^\(AWS_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$var"; done
+export AWS_EC2_METADATA_DISABLED=true
+
 case $stack in
   local-floci)
-    # Hide every AWS credential, profile and setting of this machine.
-    for var in $(env | sed -n 's/^\(AWS_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$var"; done
-    export AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true
+    export AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null
     # A service without an explicit endpoint in infra/target.ts must fail instead of calling AWS.
     export AWS_ENDPOINT_URL=http://127.0.0.1:1
     # This stack has no secrets.
@@ -37,10 +41,27 @@ case $stack in
     ;;
   aws-dev)
     # import, refresh and destroy do not run the program, so its check in infra/target.ts is not enough.
-    if ! printf %s "${AWS_DEV_ACCOUNT_ID:-}" | grep -Eqx '[0-9]{12}'; then
+    case $account in *[!0-9]*) account= ;; esac
+    if [ "${#account}" -ne 12 ]; then
       echo 'aws-dev uses a real AWS account. With approval, set AWS_DEV_ACCOUNT_ID to its account ID' >&2
       exit 1
     fi
+    case $profile in
+      '' | default)
+        echo 'aws-dev uses a real AWS account. With approval, set AWS_DEV_PROFILE to a profile only for it, not "default"' >&2
+        exit 1
+        ;;
+    esac
+    export AWS_DEV_ACCOUNT_ID="$account" AWS_PROFILE="$profile" AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true
+    # With PULUMI_RUN_PROGRAM, destroy would check the account ID given now instead of the one it deployed to.
+    unset FLOCI_ENDPOINT PULUMI_RUN_PROGRAM
+    # Worktrees are deleted after a merge. With the state in one, its AWS resources would stay without an owner.
+    # One state for each account: `up` in another account would forget the resources of the first one.
+    # Without its own .git, or with the GIT_DIR of a Git hook, Git would answer with another repository.
+    if [ ! -e "$root/.git" ]; then echo 'aws-dev keeps its state next to the repository: use a Git checkout' >&2; exit 1; fi
+    unset GIT_DIR GIT_COMMON_DIR
+    git_dir=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)
+    state="$(dirname "$git_dir")/.pulumi-state-aws/$account"
     ;;
   *) echo "Unknown stack: $stack" >&2; exit 1 ;;
 esac

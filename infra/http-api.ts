@@ -23,7 +23,17 @@ export function httpApi(name: string, fn: aws.lambda.Function, opts: pulumi.Cust
     opts,
   );
 
-  new aws.apigatewayv2.Stage('default', { apiId: api.id, name: '$default', autoDeploy: true }, opts);
+  new aws.apigatewayv2.Stage(
+    'default',
+    {
+      apiId: api.id,
+      name: '$default',
+      autoDeploy: true,
+      // The API is public, so this is what limits the bill. Best effort: see docs/aws-deployment.md.
+      defaultRouteSettings: { throttlingRateLimit: 10, throttlingBurstLimit: 20 },
+    },
+    opts,
+  );
 
   new aws.lambda.Permission(
     'invoke',

@@ -39,7 +39,7 @@ configuration and the emulator endpoint change between targets:
 | Stack | Target | Status |
 |---|---|---|
 | `local-floci` | Floci | [Validated](docs/floci-validation.md) with Floci 2.7.0 |
-| `aws-dev` | Real AWS | Defined, never run. Opt-in, needs explicit approval |
+| `aws-dev` | Real AWS | [Prepared](docs/aws-deployment.md), never run. Opt-in, needs explicit approval |
 
 The local stack fails if its endpoint is missing, and never falls back to real AWS. How that works is in
 [ADR-0002](docs/decisions/ADR-0002-pulumi-targets.md).
@@ -158,11 +158,16 @@ Each part is a function, so a resource is created only when `index.ts` calls it.
 
 ```text
 POST /graphql route --> AWS_PROXY integration (payload 2.0) --> Lambda (nodejs24.x, arm64, 256 MB, 10 s)
-$default stage (auto-deploy)                                     |-- execution role: write to its own log group only
+$default stage (auto-deploy, 10 requests/s)                      |-- execution role: write to its own log group only
 invoke permission: this API, /graphql only                       '-- log group: 7 days
 ```
 
 It outputs `graphqlUrl` and `artifactSha256`, the SHA-256 of `dist/lambda.zip` in the format of Lambda's `CodeSha256`.
+
+## Deploy to AWS
+
+Never done, and only with the owner's approval. [The guide](docs/aws-deployment.md) has the preview, deploy, check and removal
+steps, what costs money, and how it is kept apart from Floci.
 
 ## Monthly cost
 

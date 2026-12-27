@@ -2,6 +2,7 @@
 
 - **Status:** Proposed; accepted when its PR is merged
 - **Date:** 2026-12-26
+- **Changed by:** [ADR-0004](ADR-0004-real-aws-deployment.md), the rows `aws-dev` and State
 - **Issue:** [#6](https://github.com/je-martinez/aws-cheapest-backend-ever/issues/6)
 
 ## Context

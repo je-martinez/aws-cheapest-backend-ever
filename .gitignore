@@ -17,6 +17,7 @@ coverage/
 # Pulumi local state (stack config files, Pulumi.<stack>.yaml, are committed)
 .pulumi/
 .pulumi-state/
+.pulumi-state-aws/
 
 # Agent memory and per-machine agent settings
 .engram/

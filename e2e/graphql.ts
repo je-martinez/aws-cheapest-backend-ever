@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-// Real HTTP requests to the emulated API Gateway. test/handler.test.ts calls the handler directly instead.
+// Real HTTP requests to API Gateway: the emulated one or, by hand, the one in AWS (docs/aws-deployment.md).
+// test/handler.test.ts calls the handler directly instead.
 // Not named *.test.ts, because `pnpm test` must run without Docker. scripts/e2e.sh deploys, runs this and cleans up.
 const url = process.env.GRAPHQL_URL ?? '';
-assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/execute-api\/[^/]+\/\$default\/graphql$/, 'run it with: pnpm test:e2e');
+const floci = /^http:\/\/127\.0\.0\.1:\d+\/execute-api\/[^/]+\/\$default\/graphql$/;
+const aws = /^https:\/\/[a-z0-9]+\.execute-api\.us-east-1\.amazonaws\.com\/graphql$/;
+assert.ok(floci.test(url) || aws.test(url), `GRAPHQL_URL is "${url}". Run pnpm test:e2e, or see docs/aws-deployment.md`);
 
 const send = (body: string, target = url) =>
   fetch(target, {
