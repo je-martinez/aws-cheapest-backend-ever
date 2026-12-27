@@ -167,6 +167,10 @@ export function infraReport(now: Resource[], before?: Resource[]) {
     table(before ? ['Requests/month', 'Before', 'This PR', 'Difference'] : ['Requests/month', 'Cost'], totals),
     `**Resources declared: ${now.length}** (${paid} with a cost, ${now.length - paid} free). Costs at 1M requests a month:`,
     table(['Resource', 'Type', 'Configuration', ...(before ? ['Before', 'This PR', 'Change'] : ['Cost'])], rows, 3),
+    '> [!IMPORTANT]\n> **The traffic is assumed:** requests, duration and response size. It matters most for the cost, and only ' +
+      'measuring a real deployment can correct it.',
+    '> [!NOTE]\n> **Two details are assumptions that we did not find confirmed by AWS:** that ephemeral storage is charged ' +
+      'during cold starts, and the price of storing logs of the `INFREQUENT_ACCESS` class.',
     `An estimate, not a bill: list price in ${snapshot.region}, no free tier, prices from ${snapshot.fetched} and an ` +
       '[assumed workload](https://github.com/je-martinez/aws-cheapest-backend-ever/blob/main/docs/cost-model.md). ' +
       'It shows what the Pulumi program declares, not what is deployed in AWS.' +
