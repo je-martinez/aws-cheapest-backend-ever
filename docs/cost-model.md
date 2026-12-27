@@ -180,7 +180,6 @@ come from the program; the traffic and the rest come from the assumptions above:
 | Lambda function | Memory, processor, and ephemeral storage (`/tmp`) over the 512 MB that Lambda includes |
 | Log group | Retention and log class |
 
-
 - **A new type of resource fails the check** until somebody gives it a price, or lists it as free, in
   [cost/infra.ts](../cost/infra.ts). So does a log group whose logs never expire, or an API that is not HTTP.
 - **A setting that may have a cost also fails the check** until somebody prices it or lists it as free. For example, active tracing,

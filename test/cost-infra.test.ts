@@ -60,6 +60,8 @@ test('a setting that may have a cost is named, also in a free resource', () => {
   assert.deepEqual(unpriced(stage, { routeSettings: [{ routeKey: 'x', detailedMetricsEnabled: true }] }), [
     'routeSettings.detailedMetricsEnabled',
   ]);
+  const detailed = infraReport(having(stage, { defaultRouteSettings: { detailedMetricsEnabled: true } })).markdown;
+  assert.match(row(detailed, 'default')!, /\| not priced \|$/);
   // Turned off, or free.
   assert.deepEqual(unpriced(lambda, { tracingConfig: { mode: 'PassThrough' }, snapStart: { applyOn: 'None' } }), []);
   assert.deepEqual(unpriced(stage, { defaultRouteSettings: { throttlingRateLimit: 10, detailedMetricsEnabled: false } }), []);

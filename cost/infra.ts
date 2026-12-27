@@ -135,7 +135,8 @@ export function infraReport(now: Resource[], before?: Resource[]) {
     };
     const cost = (r?: Resource) => {
       if (!r) return '-';
-      return isFree(r) ? 'free' : price(r) ? usd(total(r, 1e6)) : 'not priced';
+      if (isFree(r)) return notPriced(r).length ? 'not priced' : 'free';
+      return price(r) ? usd(total(r, 1e6)) : 'not priced';
     };
     const { name, type } = (is ?? was)!;
     const cells = [`\`${name}\``, type.replace(/^aws:(\w+)\/\w+:/, '$1.'), [...new Set([config(was), config(is)])].filter(Boolean).join(' → ')];
