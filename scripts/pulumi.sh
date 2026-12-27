@@ -57,6 +57,7 @@ case $stack in
     unset FLOCI_ENDPOINT PULUMI_RUN_PROGRAM
     # Worktrees are deleted after a merge. With the state in one, its AWS resources would stay without an owner.
     # One state for each account: `up` in another account would forget the resources of the first one.
+    # Without its own .git, or with the GIT_DIR of a Git hook, Git would answer with another repository.
     if [ ! -e "$root/.git" ]; then echo 'aws-dev keeps its state next to the repository: use a Git checkout' >&2; exit 1; fi
     unset GIT_DIR GIT_COMMON_DIR
     git_dir=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)
