@@ -41,7 +41,7 @@ None of these was measured on AWS. The duration matters most: replace it with th
 
 | Input | Value | Reason |
 |---|---|---|
-| Memory, processor | 256 MB, arm64 | What `infra/index.ts` defines |
+| Memory, processor | 256 MB, arm64 | What `infra/graphql-function.ts` defines |
 | Duration | 50 ms for each request | A guess for a query without a database. The memory table shows 10 and 200 ms |
 | Cold starts | 1% of requests, 500 ms each | A guess. AWS [bills this time](https://aws.amazon.com/blogs/compute/aws-lambda-standardizes-billing-for-init-phase/) since 2025-08-01 |
 | Response | 2 KB with headers | A guess. The two current queries return less |
