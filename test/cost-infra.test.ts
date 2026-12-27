@@ -29,6 +29,9 @@ test('the cost follows the settings of the resources', () => {
   assert.ok(cost(having(lambda, { memorySize: 1024 })) > cost(program));
   assert.ok(cost(having(lambda, { architectures: ['x86_64'] })) > cost(program));
   assert.ok(cost(having(logs, { retentionInDays: 30 })) > cost(program));
+  assert.ok(cost(having(lambda, { ephemeralStorage: { size: 10240 } })) > cost(program));
+  assert.equal(cost(having(lambda, { ephemeralStorage: { size: 512 } })), cost(program));
+  assert.ok(cost(having(logs, { logGroupClass: 'INFREQUENT_ACCESS' })) < cost(program));
   // Lambda uses x86_64 and 128 MB when the program does not say.
   assert.equal(
     cost(having(lambda, { memorySize: undefined, architectures: undefined })),
@@ -49,6 +52,25 @@ test('a resource without a price is named, never counted as free in silence', ()
   assert.match(removed.markdown, /cost before.*incomplete.*users/);
 });
 
+test('a setting that may have a cost is named, also in a free resource', () => {
+  const stage = 'aws:apigatewayv2/stage:Stage';
+  const unpriced = (type: string, inputs: Record<string, unknown>) =>
+    infraReport(having(type, inputs)).unpriced.map((text) => text.split(' ')[0]);
+  assert.deepEqual(unpriced(lambda, { tracingConfig: { mode: 'Active' }, layers: ['a', 'b'] }), ['tracingConfig.mode', 'layers']);
+  assert.deepEqual(unpriced(stage, { routeSettings: [{ routeKey: 'x', detailedMetricsEnabled: true }] }), [
+    'routeSettings.detailedMetricsEnabled',
+  ]);
+  // Turned off, or free.
+  assert.deepEqual(unpriced(lambda, { tracingConfig: { mode: 'PassThrough' }, snapStart: { applyOn: 'None' } }), []);
+  assert.deepEqual(unpriced(stage, { defaultRouteSettings: { throttlingRateLimit: 10, detailedMetricsEnabled: false } }), []);
+});
+
+test('the details of each resource are in the report', () => {
+  const { markdown } = infraReport(having(lambda, { ephemeralStorage: { size: 10240 } }), program);
+  for (const part of ['HTTP API', 'Transfer out', 'Lambda requests', 'Lambda compute', 'Logs']) assert.match(markdown, new RegExp(`↳ ${part}`));
+  assert.match(markdown, /↳ Ephemeral storage \|  \|  \| - \| \$0\.0/);
+});
+
 test('the report says when nothing changes, also when only the application code does', () => {
   const { markdown } = infraReport(program, having(lambda, { code: 'other.zip', sourceCodeHash: 'other' }));
   assert.match(markdown, /does not change the infrastructure or its cost/);
@@ -59,7 +81,7 @@ test('the report says when nothing changes, also when only the application code 
 
 test('the report marks what is added, changed and removed', () => {
   const cheaper = infraReport(program, having(lambda, { memorySize: 1024 })).markdown;
-  assert.match(row(cheaper, 'graphql')!, /arm64, 1024 MB → arm64, 256 MB .*\*\*changed\*\*/);
+  assert.match(row(cheaper, 'graphql')!, /arm64, 1024 MB, 512 MB of \/tmp → arm64, 256 MB, 512 MB of \/tmp .*\*\*changed\*\*/);
   assert.match(cheaper, /^\| 1M \|.*\| -\$\d/m);
   const without = program.filter((r) => r.type !== logs);
   assert.match(row(infraReport(program, without).markdown, 'logs')!, /\| - \| \$[\d.]+ \| \*\*added\*\*/);

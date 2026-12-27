@@ -15,9 +15,11 @@ export const defaults = {
   initMs: 500, // Billed since August 2025.
   memoryMb: 256,
   arch: 'Arm' as 'Arm' | 'X86',
+  ephemeralMb: 512, // Lambda includes the first 512 MB.
   responseKb: 2, // Body and headers.
   logKb: 0.5, // START, END and REPORT lines. The application logs nothing itself.
   retentionDays: 7,
+  logClass: 'STANDARD' as 'STANDARD' | 'INFREQUENT_ACCESS',
   webMemoryGb: 0.29, // What AWS assumes for an API backend in its Web Functions pricing example 2.
 };
 export type Workload = typeof defaults;
@@ -39,6 +41,9 @@ function lambda(w: Workload, free: boolean): Costs {
   return {
     'Lambda requests': charge(`request${w.arch}`, total(w), free ? 'freeRequests' : undefined),
     'Lambda compute': charge(`gbSecond${w.arch}`, (seconds * w.memoryMb) / 1024, free ? 'freeGbSeconds' : undefined),
+    ...(w.ephemeralMb > 512 && {
+      'Ephemeral storage': charge(`ephemeralGbSecond${w.arch}`, (seconds * (w.ephemeralMb - 512)) / 1024),
+    }),
   };
 }
 
@@ -48,7 +53,7 @@ function logs(w: Workload, free: boolean): Costs {
   const stored = gb * 0.15 * (w.retentionDays / 30);
   return {
     Logs:
-      charge('logIngestion', gb, free ? 'freeLogIngestion' : undefined) +
+      charge(w.logClass === 'STANDARD' ? 'logIngestion' : 'logIngestionInfrequent', gb, free ? 'freeLogIngestion' : undefined) +
       charge('logStorage', stored, free ? 'freeLogStorage' : undefined),
   };
 }

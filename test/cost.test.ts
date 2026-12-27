@@ -16,6 +16,13 @@ test('matches the examples that AWS publishes', () => {
   );
   near(sum(event['Lambda requests'], event['Lambda compute']), 2.73);
 
+  // Example 3: 6M requests, 280 ms, 2048 MB of ephemeral storage, x86.
+  const storage = architectures['Function URL + Lambda']!(
+    { ...defaults, requests: 6e6, retryRate: 0, coldStartRate: 0, durationMs: 280, ephemeralMb: 2048, arch: 'X86' },
+    true,
+  );
+  near(storage['Ephemeral storage']!, 0.08);
+
   // Web Functions, example 2: 10M requests, 50 ms of CPU, 0.29 GB for 30 days.
   near(charge('webRequest', 1e7) + charge('webCpuSecond', 5e5) + charge('webGbSecond', 0.29 * 2_592_000), 19.61);
 });

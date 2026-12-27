@@ -13,6 +13,8 @@ const wanted: Record<string, Record<string, string>> = {
     requestX86: 'Request',
     gbSecondArm: 'Lambda-GB-Second-ARM',
     gbSecondX86: 'Lambda-GB-Second',
+    ephemeralGbSecondArm: 'Lambda-Storage-GB-Second-ARM',
+    ephemeralGbSecondX86: 'Lambda-Storage-GB-Second',
     provisionedConcurrencyArm: 'Lambda-Provisioned-Concurrency-ARM',
     webRequest: 'Lambda-Web-Request-ARM',
     webCpuSecond: 'Lambda-Web-vCPU-Second-ARM',
@@ -23,6 +25,7 @@ const wanted: Record<string, Record<string, string>> = {
   AmazonApiGateway: { httpApiRequest: 'USE1-ApiGatewayHttpRequest' },
   AmazonCloudWatch: {
     logIngestion: 'DataProcessing-Bytes',
+    logIngestionInfrequent: 'USE1-DataProcessingIA-Bytes',
     logStorage: 'TimedStorage-ByteHrs',
     freeLogIngestion: 'Global-DataProcessing-Bytes',
     freeLogStorage: 'Global-TimedStorage-ByteHrs',

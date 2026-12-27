@@ -6,57 +6,106 @@ import { architectures, defaults, type Workload } from './model.ts';
 import snapshot from './prices.json' with { type: 'json' };
 import { table, usd } from './report.ts';
 
-type Price = { config: string; cost: (requests: number) => number };
 type Inputs = Record<string, unknown>;
-
-// Each resource pays for its own parts of the HTTP API + Lambda model, as if it received every request.
-const parts = (names: string[], workload: Partial<Workload> = {}) => (requests: number) => {
-  const costs = architectures['HTTP API + Lambda']!({ ...defaults, ...workload, requests }, false);
-  return names.reduce((sum, name) => sum + costs[name]!, 0);
+type Price = { config: string; workload?: Partial<Workload>; parts: string[] };
+type Kind = {
+  /** What it pays. Without this, the resource is free. Undefined for a configuration that the model cannot price. */
+  price?: (inputs: Inputs) => Price | undefined;
+  /** The settings that `price` reads or that cost nothing. Any other is reported. Without this, no setting has a cost. */
+  settings?: string[];
 };
 
-// Every resource type must be here or in `free`. They return undefined for a configuration that the model cannot price.
-const priced: Record<string, (inputs: Inputs) => Price | undefined> = {
-  'aws:apigatewayv2/api:Api': ({ protocolType }) =>
-    protocolType === 'HTTP' ? { config: 'HTTP, with transfer out', cost: parts(['HTTP API', 'Transfer out']) } : undefined,
-  'aws:lambda/function:Function': (inputs) => {
-    // Lambda's own defaults, when the program does not set them.
-    const memoryMb = (inputs.memorySize as number | undefined) ?? 128;
-    const [processor] = (inputs.architectures as string[] | undefined) ?? ['x86_64'];
-    const arch = processor === 'arm64' ? 'Arm' : 'X86';
-    return { config: `${processor}, ${memoryMb} MB`, cost: parts(['Lambda requests', 'Lambda compute'], { memoryMb, arch }) };
+// Every resource type of the program must be here.
+const kinds: Record<string, Kind> = {
+  'aws:apigatewayv2/api:Api': {
+    price: ({ protocolType }) => (protocolType === 'HTTP' ? { config: 'HTTP', parts: ['HTTP API', 'Transfer out'] } : undefined),
+    settings: ['name', 'description', 'protocolType', 'corsConfiguration', 'disableExecuteApiEndpoint', 'tags', 'version'],
   },
-  'aws:cloudwatch/logGroup:LogGroup': ({ retentionInDays }) => {
-    // Logs that never expire cost more every month, so they have no monthly cost.
-    if (!retentionInDays) return undefined;
-    return { config: `${retentionInDays} days`, cost: parts(['Logs'], { retentionDays: retentionInDays as number }) };
+  'aws:lambda/function:Function': {
+    price: (inputs) => {
+      // Lambda's own defaults, when the program does not set them.
+      const memoryMb = (inputs.memorySize as number | undefined) ?? 128;
+      const ephemeralMb = (inputs.ephemeralStorage as { size?: number } | undefined)?.size ?? 512;
+      const [processor] = (inputs.architectures as string[] | undefined) ?? ['x86_64'];
+      return {
+        config: `${processor}, ${memoryMb} MB, ${ephemeralMb} MB of /tmp`,
+        workload: { memoryMb, ephemeralMb, arch: processor === 'arm64' ? 'Arm' : 'X86' },
+        parts: ['Lambda requests', 'Lambda compute', 'Ephemeral storage'],
+      };
+    },
+    settings: [
+      'name', 'description', 'role', 'runtime', 'handler', 'code', 'sourceCodeHash', 'architectures', 'memorySize',
+      'timeout', 'environment', 'ephemeralStorage.size', 'reservedConcurrentExecutions', 'tags',
+    ],
   },
-};
-
-const free = new Set([
+  'aws:cloudwatch/logGroup:LogGroup': {
+    price: ({ retentionInDays, logGroupClass = 'STANDARD' }) => {
+      // Logs that never expire cost more every month, so they have no monthly cost.
+      if (!retentionInDays || (logGroupClass !== 'STANDARD' && logGroupClass !== 'INFREQUENT_ACCESS')) return undefined;
+      return {
+        config: `${retentionInDays} days, ${logGroupClass}`,
+        workload: { retentionDays: retentionInDays as number, logClass: logGroupClass },
+        parts: ['Logs'],
+      };
+    },
+    settings: ['name', 'namePrefix', 'retentionInDays', 'logGroupClass', 'skipDestroy', 'tags'],
+  },
+  // API Gateway charges for requests, which the API pays, and not for its configuration. But a stage can also turn on
+  // access logs and detailed metrics, which CloudWatch charges for.
+  'aws:apigatewayv2/stage:Stage': {
+    settings: [
+      'apiId', 'name', 'description', 'autoDeploy', 'deploymentId', 'stageVariables', 'tags',
+      'defaultRouteSettings.throttlingBurstLimit', 'defaultRouteSettings.throttlingRateLimit',
+      'routeSettings.routeKey', 'routeSettings.throttlingBurstLimit', 'routeSettings.throttlingRateLimit',
+    ],
+  },
+  'aws:apigatewayv2/integration:Integration': {},
+  'aws:apigatewayv2/route:Route': {},
+  'aws:lambda/permission:Permission': {},
   // IAM has no charge.
-  'aws:iam/role:Role',
-  'aws:iam/rolePolicy:RolePolicy',
-  // API Gateway charges for requests, which the API pays, and not for its configuration.
-  'aws:apigatewayv2/integration:Integration',
-  'aws:apigatewayv2/route:Route',
-  'aws:apigatewayv2/stage:Stage',
-  // A policy statement of the function.
-  'aws:lambda/permission:Permission',
-]);
+  'aws:iam/role:Role': {},
+  'aws:iam/rolePolicy:RolePolicy': {},
+};
 
-const price = ({ type, inputs }: Resource): Price | undefined =>
-  free.has(type) ? { config: '', cost: () => 0 } : priced[type]?.(inputs);
+// The values that turn a setting off: Lambda's SnapStart uses None, and its tracing uses PassThrough.
+const OFF: unknown[] = [undefined, null, false, 'None', 'PassThrough'];
+
+/** The paths of the settings that are on and not in `known`, such as `tracingConfig.mode`. */
+function unknownSettings(value: unknown, known: string[], path = ''): string[] {
+  if (OFF.includes(value) || known.includes(path)) return [];
+  if (Array.isArray(value)) return value.flatMap((item) => unknownSettings(item, known, path));
+  if (typeof value !== 'object') return [path];
+  return Object.entries(value!).flatMap(([name, item]) => unknownSettings(item, known, path ? `${path}.${name}` : name));
+}
+
+const isFree = ({ type }: Resource) => kinds[type] !== undefined && !kinds[type].price;
+const price = ({ type, inputs }: Resource) => kinds[type]?.price?.(inputs);
+const notPriced = ({ type, inputs }: Resource) => {
+  const known = kinds[type]?.settings;
+  return known ? [...new Set(unknownSettings(inputs, known))] : [];
+};
+
+/** What a resource pays for, as if it received every request. */
+function costs(resource: Resource, requests: number): [string, number][] {
+  const { workload, parts = [] } = price(resource) ?? {};
+  const model = architectures['HTTP API + Lambda']!({ ...defaults, ...workload, requests }, false);
+  return parts.filter((part) => part in model).map((part) => [part, model[part]!]);
+}
+const total = (resource: Resource, requests: number) => costs(resource, requests).reduce((sum, [, usd]) => sum + usd, 0);
 
 export const monthlyInfra = (resources: Resource[], requests: number) =>
-  resources.reduce((sum, r) => sum + (price(r)?.cost(requests) ?? 0), 0);
+  resources.reduce((sum, resource) => sum + total(resource, requests), 0);
 
 const key = (r: Resource) => `${r.type} ${r.name}`;
 // The Lambda package is application code: it does not change what the resource costs.
 const settings = ({ inputs: { code, sourceCodeHash, ...rest } }: Resource) => rest;
 // The tolerance hides rounding: the same prices in another order can add up to a slightly different number.
 const difference = (n: number) => (Math.abs(n) > 1e-9 ? `${n > 0 ? '+' : '-'}${usd(Math.abs(n))}` : usd(0));
-const withoutPrice = (resources: Resource[]) => resources.filter((r) => !price(r)).map((r) => `${r.name} (${r.type})`);
+const withoutPrice = (resources: Resource[]) =>
+  resources.flatMap((r) => [
+    ...(isFree(r) || price(r) ? [] : [`${r.name} (${r.type})`]),
+    ...notPriced(r).map((setting) => `${setting} of ${r.name} (${r.type})`),
+  ]);
 
 /** `before` are the resources of the base branch. Without them, the report has only the current cost. */
 export function infraReport(now: Resource[], before?: Resource[]) {
@@ -73,23 +122,35 @@ export function infraReport(now: Resource[], before?: Resource[]) {
   });
 
   let changes = 0;
-  const isFree = (id: string) => Number(free.has((current.get(id) ?? old.get(id))!.type));
-  const ids = [...new Map([...old, ...current]).keys()].sort((a, b) => isFree(a) - isFree(b) || a.localeCompare(b));
-  const rows = ids.map((id) => {
+  const freeLast = (id: string) => Number(isFree((current.get(id) ?? old.get(id))!));
+  const ids = [...new Map([...old, ...current]).keys()].sort((a, b) => freeLast(a) - freeLast(b) || a.localeCompare(b));
+  const rows = ids.flatMap((id) => {
     const [was, is] = [old.get(id), current.get(id)];
     const change = !was ? 'added' : !is ? 'removed' : isDeepStrictEqual(settings(was), settings(is)) ? 'none' : 'changed';
     if (change !== 'none') changes++;
-    const config = (r?: Resource) => r && (price(r)?.config ?? 'not priced');
+    const config = (r?: Resource) => {
+      if (!r) return undefined;
+      const missing = notPriced(r).map((setting) => `${setting} not priced`);
+      return [isFree(r) ? '' : (price(r)?.config ?? 'not priced'), ...missing].filter(Boolean).join(', ');
+    };
     const cost = (r?: Resource) => {
       if (!r) return '-';
-      return free.has(r.type) ? 'free' : price(r) ? usd(price(r)!.cost(1e6)) : 'not priced';
+      return isFree(r) ? 'free' : price(r) ? usd(total(r, 1e6)) : 'not priced';
     };
     const { name, type } = (is ?? was)!;
     const cells = [`\`${name}\``, type.replace(/^aws:(\w+)\/\w+:/, '$1.'), [...new Set([config(was), config(is)])].filter(Boolean).join(' → ')];
-    return before ? [...cells, cost(was), cost(is), change === 'none' ? change : `**${change}**`] : [...cells, cost(is)];
+    const row = before ? [...cells, cost(was), cost(is), change === 'none' ? change : `**${change}**`] : [...cells, cost(is)];
+
+    // One more row for each thing that the resource pays for.
+    const [wasParts, isParts] = [was, is].map((r) => new Map(r && costs(r, 1e6)));
+    const partCost = (parts: Map<string, number>, part: string) => (parts.has(part) ? usd(parts.get(part)!) : '-');
+    const details = [...new Map([...wasParts!, ...isParts!]).keys()].map((part) => [
+      `↳ ${part}`, '', '', ...(before ? [partCost(wasParts!, part), partCost(isParts!, part), ''] : [partCost(isParts!, part)]),
+    ]);
+    return [row, ...details];
   });
 
-  const paid = now.filter((r) => !free.has(r.type)).length;
+  const paid = now.filter((r) => !isFree(r)).length;
   const markdown = [
     '### Monthly cost of the infrastructure',
     ...(unpriced.length
