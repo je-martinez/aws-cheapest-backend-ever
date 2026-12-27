@@ -167,6 +167,24 @@ confirms or contradicts it. If it still holds, a route limit also limits the bil
 
 A budget alert does not stop spending; it only tells you about it.
 
+## The cost comment on each PR
+
+CI runs `pnpm cost:infra` on every PR and keeps one comment with the monthly cost, every resource and what the PR adds, changes or
+removes. To see it before opening the PR, run `pnpm cost:infra main`.
+
+It runs the Pulumi program with mocks, without AWS, an emulator or state, and prices the resources it declares. The memory and
+processor of the function and the retention of its logs come from the program; the traffic and the rest come from the assumptions
+above.
+
+- **A new type of resource fails the check** until somebody gives it a price, or lists it as free, in
+  [cost/infra.ts](../cost/infra.ts). So does a log group whose logs never expire, or an API that is not HTTP.
+- **Other settings are not read.** For example, more than 512 MB of ephemeral storage has a cost that the comment does not show.
+- **Each resource is priced as if it received every request.** With a second function, the total would be too high.
+- **Both columns use the prices and assumptions of the PR.** If a PR changes those, the difference stays at $0.00.
+- **PRs from forks** get no comment, because their token cannot write. The same report is in the summary of the CI run.
+
+The comment only informs: a higher cost does not block the PR.
+
 ## Not modeled
 
 - A database, authentication, WAF, a custom domain, DNS, alarms, tracing and API Gateway access logs. The program has none of them.

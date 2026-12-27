@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { billed, infraReport, monthlyInfra } from '../cost/infra.ts';
+import { monthly } from '../cost/model.ts';
+import { usd } from '../cost/report.ts';
+import snapshot from '../cost/prices.json' with { type: 'json' };
+
+const program = await billed(process.cwd());
+const lambda = 'aws:lambda/function:Function';
+const logs = 'aws:cloudwatch/logGroup:LogGroup';
+/** The program with other settings in the resources of one type. */
+const having = (type: string, inputs: Record<string, unknown>) =>
+  program.map((r) => (r.type === type ? { ...r, inputs: { ...r.inputs, ...inputs } } : r));
+const row = (markdown: string, name: string) => markdown.split('\n').find((line) => line.startsWith(`| \`${name}\``));
+
+test('the program costs what the document says, and every resource is classified', () => {
+  for (const requests of [0, 1e6, 1e7]) {
+    const [actual, expected] = [monthlyInfra(program, requests), monthly('HTTP API + Lambda', { requests })];
+    assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} is not ${expected}`);
+  }
+  assert.deepEqual(infraReport(program).unpriced, []);
+  assert.match(readFileSync('infra/Pulumi.aws-dev.yaml', 'utf8'), new RegExp(`:region: ${snapshot.region}$`, 'm'));
+});
+
+test('the cost follows the settings of the resources', () => {
+  const cost = (resources: typeof program) => monthlyInfra(resources, 1e6);
+  assert.ok(cost(having(lambda, { memorySize: 1024 })) > cost(program));
+  assert.ok(cost(having(lambda, { architectures: ['x86_64'] })) > cost(program));
+  assert.ok(cost(having(logs, { retentionInDays: 30 })) > cost(program));
+  // Lambda uses x86_64 and 128 MB when the program does not say.
+  assert.equal(
+    cost(having(lambda, { memorySize: undefined, architectures: undefined })),
+    cost(having(lambda, { memorySize: 128, architectures: ['x86_64'] })),
+  );
+});
+
+test('a resource without a price is named, never counted as free in silence', () => {
+  const table = { type: 'aws:dynamodb/table:Table', name: 'users', inputs: {}, provider: undefined };
+  const { markdown, unpriced } = infraReport([...program, table], program);
+  assert.deepEqual(unpriced, ['users (aws:dynamodb/table:Table)']);
+  assert.match(markdown, /total is incomplete.*users/);
+  assert.match(row(markdown, 'users')!, /not priced.*added/);
+  assert.equal(infraReport(having(logs, { retentionInDays: undefined })).unpriced.length, 1);
+  // Removing it is fine, even if its price is removed too.
+  assert.deepEqual(infraReport(program, [...program, table]).unpriced, []);
+});
+
+test('the report says when nothing changes, also when only the application code does', () => {
+  const { markdown } = infraReport(program, having(lambda, { code: 'other.zip', sourceCodeHash: 'other' }));
+  assert.match(markdown, /does not change the infrastructure or its cost/);
+  const total = usd(monthly('HTTP API + Lambda', { requests: 1e6 }));
+  assert.ok(markdown.includes(`| 1M | ${total} | ${total} | $0.00 |`));
+  assert.equal(markdown.match(/\| none \|/g)?.length, program.length);
+});
+
+test('the report marks what is added, changed and removed', () => {
+  const cheaper = infraReport(program, having(lambda, { memorySize: 1024 })).markdown;
+  assert.match(row(cheaper, 'graphql')!, /arm64, 1024 MB → arm64, 256 MB .*\*\*changed\*\*/);
+  assert.match(cheaper, /^\| 1M \|.*\| -\$\d/m);
+  const without = program.filter((r) => r.type !== logs);
+  assert.match(row(infraReport(program, without).markdown, 'logs')!, /\| - \| \$[\d.]+ \| \*\*added\*\*/);
+  assert.match(row(infraReport(without, program).markdown, 'logs')!, /\| \$[\d.]+ \| - \| \*\*removed\*\*/);
+});
