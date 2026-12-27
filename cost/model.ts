@@ -90,15 +90,17 @@ export function monthly(name: string, workload: Partial<Workload>, free = false)
   return Object.values(costs).reduce((a, b) => a + b, 0);
 }
 
+export const SEARCH_LIMIT = 1e9;
+
 /**
  * Requests per month from which `a`, cheaper at first, costs at least as much as `b`, at list price.
- * Undefined if `a` is still cheaper at 1 billion. Throws if `a` is not cheaper at first.
+ * Undefined if `a` is still cheaper at SEARCH_LIMIT. Throws if `a` is not cheaper at first.
  */
 export function breakEven(a: string, b: string): number | undefined {
   let low = 1;
-  let high = 1e9;
+  let high = SEARCH_LIMIT;
   const reached = (requests: number) => monthly(a, { requests }) >= monthly(b, { requests });
-  if (reached(low)) throw new Error(`${a} is never cheaper than ${b}`);
+  if (reached(low)) throw new Error(`${a} is not cheaper than ${b} at 1 request a month`);
   if (!reached(high)) return undefined;
   while (high - low > 1) {
     const middle = Math.floor((low + high) / 2);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { architectures, charge, defaults, monthly } from '../cost/model.ts';
+import { architectures, breakEven, charge, defaults, monthly } from '../cost/model.ts';
 import { report } from '../cost/report.ts';
 
 const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 0.01, `${actual} is not ${expected}`);
@@ -32,12 +32,16 @@ test('an idle month costs nothing, except for the server', () => {
   }
 });
 
+test('a break-even needs the first architecture to be cheaper at first', () => {
+  assert.throws(() => breakEven('Lightsail server, 0.5 GB', 'HTTP API + Lambda'), /not cheaper/);
+});
+
 test('the document has the tables of the current model and prices', () => {
   assert.ok(readFileSync('docs/cost-model.md', 'utf8').includes(report()), 'run `pnpm cost` and copy its output to docs/cost-model.md');
 });
 
 test('the text of README and the document has the current total', () => {
   const total = `$${monthly('HTTP API + Lambda', { requests: 1e6 }).toFixed(2)}`;
-  assert.ok(readFileSync('README.md', 'utf8').includes(`would cost about ${total}`));
-  assert.ok(readFileSync('docs/cost-model.md', 'utf8').includes(`costs ${total} a month for 1 million`));
+  assert.ok(readFileSync('README.md', 'utf8').includes(`would cost about ${total}`), `README.md must say ${total}`);
+  assert.ok(readFileSync('docs/cost-model.md', 'utf8').includes(`costs ${total} a month for 1 million`), `the result in docs/cost-model.md must say ${total}`);
 });

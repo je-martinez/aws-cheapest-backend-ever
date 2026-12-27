@@ -1,9 +1,9 @@
 // Prints the tables of docs/cost-model.md. test/cost.test.ts checks that the document has this exact output.
 import { fileURLToPath } from 'node:url';
-import { architectures, breakEven, charge, defaults, HOURS, monthly } from './model.ts';
+import { architectures, breakEven, charge, defaults, HOURS, monthly, SEARCH_LIMIT } from './model.ts';
 
 const usd = (n: number) => (n > 0 && n < 0.005 ? '<$0.01' : `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-const millions = (n: number | undefined) => (n ? `${(n / 1e6).toFixed(1)}M` : 'none below 1,000M');
+const millions = (n: number | undefined) => (n ? `${(n / 1e6).toFixed(1)}M` : `none below ${(SEARCH_LIMIT / 1e6).toLocaleString('en-US')}M`);
 const table = (head: string[], rows: string[][]) =>
   [head, head.map((_, i) => (i ? '---:' : '---')), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
 
