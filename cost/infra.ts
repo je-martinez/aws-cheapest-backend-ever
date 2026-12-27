@@ -54,11 +54,14 @@ export const monthlyInfra = (resources: Resource[], requests: number) =>
 const key = (r: Resource) => `${r.type} ${r.name}`;
 // The Lambda package is application code: it does not change what the resource costs.
 const settings = ({ inputs: { code, sourceCodeHash, ...rest } }: Resource) => rest;
-const difference = (n: number) => (n ? `${n > 0 ? '+' : '-'}${usd(Math.abs(n))}` : usd(0));
+// The tolerance hides rounding: the same prices in another order can add up to a slightly different number.
+const difference = (n: number) => (Math.abs(n) > 1e-9 ? `${n > 0 ? '+' : '-'}${usd(Math.abs(n))}` : usd(0));
+const withoutPrice = (resources: Resource[]) => resources.filter((r) => !price(r)).map((r) => `${r.name} (${r.type})`);
 
 /** `before` are the resources of the base branch. Without them, the report has only the current cost. */
 export function infraReport(now: Resource[], before?: Resource[]) {
-  const unpriced = now.filter((r) => !price(r)).map((r) => `${r.name} (${r.type})`);
+  const unpriced = withoutPrice(now);
+  const unpricedBefore = withoutPrice(before ?? []);
   const old = new Map(before?.map((r) => [key(r), r]));
   const current = new Map(now.map((r) => [key(r), r]));
 
@@ -92,6 +95,9 @@ export function infraReport(now: Resource[], before?: Resource[]) {
     ...(unpriced.length
       ? [`**The total is incomplete.** Not priced: ${unpriced.join(', ')}. Classify each one in \`cost/infra.ts\`.`]
       : []),
+    ...(unpricedBefore.length
+      ? [`**The cost before this PR is incomplete, so the difference is not exact.** Not priced: ${unpricedBefore.join(', ')}.`]
+      : []),
     ...(before ? [changes ? `Resources that this PR adds, changes or removes: ${changes}.` : 'This PR does not change the infrastructure or its cost.'] : []),
     table(before ? ['Requests/month', 'Before', 'This PR', 'Difference'] : ['Requests/month', 'Cost'], totals),
     `**Resources declared: ${now.length}** (${paid} with a cost, ${now.length - paid} free). Costs at 1M requests a month:`,
@@ -112,9 +118,19 @@ export async function billed(folder: string): Promise<Resource[]> {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [now, before] = process.argv.slice(2);
-  const { markdown, unpriced } = infraReport(await billed(now!), before ? await billed(before) : undefined);
-  console.log(markdown);
+  const [folder, baseFolder] = process.argv.slice(2);
+  const now = await billed(folder!);
+  let before: Resource[] | undefined;
+  let failed = false;
+  try {
+    before = baseFolder ? await billed(baseFolder) : undefined;
+  } catch (error) {
+    // The base runs with the packages of this PR, which can lack one that it needs.
+    console.error(error);
+    failed = true;
+  }
+  const { markdown, unpriced } = infraReport(now, before);
+  console.log(markdown + (failed ? '\n\n**The base branch could not be read, so there is no comparison.**' : ''));
   if (unpriced.length) {
     console.error(`Not priced: ${unpriced.join(', ')}. Classify each one in cost/infra.ts`);
     process.exitCode = 1;

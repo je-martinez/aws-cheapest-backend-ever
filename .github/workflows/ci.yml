@@ -99,8 +99,10 @@ jobs:
           marker='<!-- infra-cost -->'
           [ -s cost.md ] || echo '**The cost of the infrastructure could not be calculated.**' > cost.md
           { echo "$marker"; head -c 60000 cost.md; printf '\n\nCommit %s, [run](%s).\n' "$COMMIT" "$RUN"; } > body.md
-          id=$(gh api --paginate "$COMMENTS" \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          # Not piped to head: a failed search must stop here, and not create a second comment.
+          ids=$(gh api --paginate "$COMMENTS" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          id=${ids%%$'\n'*}
           if [ -n "$id" ]; then
             gh api --method PATCH "$COMMENT/$id" -F body=@body.md --silent
           else

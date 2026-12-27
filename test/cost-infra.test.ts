@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { billed, infraReport, monthlyInfra } from '../cost/infra.ts';
@@ -42,8 +43,10 @@ test('a resource without a price is named, never counted as free in silence', ()
   assert.match(markdown, /total is incomplete.*users/);
   assert.match(row(markdown, 'users')!, /not priced.*added/);
   assert.equal(infraReport(having(logs, { retentionInDays: undefined })).unpriced.length, 1);
-  // Removing it is fine, even if its price is removed too.
-  assert.deepEqual(infraReport(program, [...program, table]).unpriced, []);
+  // Removing it is fine, even if its price is removed too, but the cost before is not known.
+  const removed = infraReport(program, [...program, table]);
+  assert.deepEqual(removed.unpriced, []);
+  assert.match(removed.markdown, /cost before.*incomplete.*users/);
 });
 
 test('the report says when nothing changes, also when only the application code does', () => {
@@ -61,4 +64,17 @@ test('the report marks what is added, changed and removed', () => {
   const without = program.filter((r) => r.type !== logs);
   assert.match(row(infraReport(program, without).markdown, 'logs')!, /\| - \| \$[\d.]+ \| \*\*added\*\*/);
   assert.match(row(infraReport(without, program).markdown, 'logs')!, /\| \$[\d.]+ \| - \| \*\*removed\*\*/);
+});
+
+test('the order of the resources does not change the cost', () => {
+  const small = having(lambda, { memorySize: 128 }); // With these prices, the sum differs by 4e-15.
+  const { markdown } = infraReport(small.toReversed(), small);
+  assert.equal(markdown.match(/\| \$0\.00 \|$/gm)?.length, 3);
+});
+
+test('without a readable base, the report still has the current cost', () => {
+  const { status, stdout } = spawnSync(process.execPath, ['cost/infra.ts', process.cwd(), '/no-such-base'], { encoding: 'utf8' });
+  assert.equal(status, 0);
+  assert.match(stdout, /could not be read/);
+  assert.match(stdout, /^\| 1M \| \$[\d.]+ \|$/m);
 });

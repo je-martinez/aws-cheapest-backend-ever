@@ -181,6 +181,7 @@ above.
 - **Other settings are not read.** For example, more than 512 MB of ephemeral storage has a cost that the comment does not show.
 - **Each resource is priced as if it received every request.** With a second function, the total would be too high.
 - **Both columns use the prices and assumptions of the PR.** If a PR changes those, the difference stays at $0.00.
+- **If the program of the base branch cannot run** with the packages of the PR, the report has only the current cost and says so.
 - **PRs from forks** get no comment, because their token cannot write. The same report is in the summary of the CI run.
 
 The comment only informs: a higher cost does not block the PR.
