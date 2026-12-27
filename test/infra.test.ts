@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as pulumi from '@pulumi/pulumi';
+import { declared } from '../infra/declared.ts';
 import { providerArgs } from '../infra/target.ts';
 
 const region = 'us-east-1';
@@ -59,33 +60,7 @@ test('the committed stack files are safe', () => {
   assert.doesNotMatch(file('local-floci') + file('aws-dev'), /endpoint/);
 });
 
-type Resource = { type: string; name: string; inputs: Record<string, unknown>; provider: string | undefined };
-
-// Runs the program against Pulumi's mocks: no CLI, no emulator and no AWS.
-async function run(stack: string, config: Record<string, string>) {
-  const resources: Resource[] = [];
-  pulumi.runtime.setAllConfig({ 'aws-cheapest-backend-ever:region': region, ...config });
-  await pulumi.runtime.setMocks(
-    {
-      newResource: ({ type, name, inputs, provider }) => {
-        resources.push({ type, name, inputs, provider });
-        return { id: `${name}-id`, state: { ...inputs, arn: `arn:${name}`, executionArn: `arn:${name}`, apiEndpoint: 'https://api' } };
-      },
-      call: ({ inputs }) => inputs,
-    },
-    'aws-cheapest-backend-ever',
-    stack,
-  );
-  const program = (await import(`../infra/index.ts?${stack}`)) as Record<string, pulumi.Output<string> | string>;
-  const outputs = await new Promise<Record<string, string>>((resolve) => {
-    pulumi.all({ ...program }).apply((o) => resolve(o as Record<string, string>));
-  });
-  await pulumi.runtime.disconnect();
-  for (const { inputs } of resources) {
-    if (inputs.code) inputs.code = await (inputs.code as pulumi.asset.FileArchive).path;
-  }
-  return { resources: resources.filter((r) => r.type !== 'pulumi:providers:aws'), outputs };
-}
+const run = (stack: string) => declared(new URL(`../infra/index.ts?${stack}`, import.meta.url).href, stack, region);
 
 test('the program refuses aws-dev without AWS_DEV_ACCOUNT_ID', async () => {
   delete process.env.AWS_DEV_ACCOUNT_ID;
@@ -101,10 +76,10 @@ test('the program refuses aws-dev without AWS_DEV_ACCOUNT_ID', async () => {
 
 test('both stacks define the same resources with the same artifact', async () => {
   process.env.FLOCI_ENDPOINT = endpoint;
-  const local = await run('local-floci', {});
+  const local = await run('local-floci');
   delete process.env.FLOCI_ENDPOINT;
   process.env.AWS_DEV_ACCOUNT_ID = accountId;
-  const aws = await run('aws-dev', {});
+  const aws = await run('aws-dev');
 
   const graph = ({ resources }: typeof local) =>
     resources.map(({ type, name, inputs }) => ({ type, name, inputs })).sort((a, b) => a.type.localeCompare(b.type));

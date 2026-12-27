@@ -1,4 +1,4 @@
-# Tests only. It has no secrets and no AWS credentials, and it must never deploy to AWS.
+# Tests and a cost estimate. It has no AWS credentials or other secrets, and it must never deploy to AWS.
 name: CI
 
 on:
@@ -45,3 +45,66 @@ jobs:
           node-version-file: .nvmrc
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:e2e
+
+  cost:
+    name: Monthly cost of the infrastructure (estimate, no AWS)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # GitHub checks out the PR merged into its base, so HEAD^1 is the base.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      # It fails if a resource has no price, after writing the report.
+      - run: pnpm --silent cost:infra HEAD^1 > cost.md
+      - if: ${{ !cancelled() }}
+        run: cat cost.md >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cost
+          path: cost.md
+          retention-days: 1
+
+  # The only job that can write. It must never check out or run code from the PR: cost.md is text that the PR controls.
+  cost-comment:
+    name: Comment the monthly cost on the PR
+    needs: cost
+    # The token of a PR from a fork is read-only. Its report is in the summary of the run.
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true # Without a report, the comment says so instead of keeping an old cost.
+        with:
+          name: cost
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+          COMMENT: repos/${{ github.repository }}/issues/comments
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker='<!-- infra-cost -->'
+          [ -s cost.md ] || echo '**The cost of the infrastructure could not be calculated.**' > cost.md
+          { echo "$marker"; head -c 60000 cost.md; printf '\n\nCommit %s, [run](%s).\n' "$COMMIT" "$RUN"; } > body.md
+          # Not piped to head: a failed search must stop here, and not create a second comment.
+          ids=$(gh api --paginate "$COMMENTS" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          id=${ids%%$'\n'*}
+          if [ -n "$id" ]; then
+            gh api --method PATCH "$COMMENT/$id" -F body=@body.md --silent
+          else
+            gh api "$COMMENTS" -F body=@body.md --silent
+          fi

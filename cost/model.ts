@@ -6,6 +6,7 @@ type PriceName = keyof typeof prices;
 
 export const HOURS = 730; // An average month, as in the AWS Pricing Calculator.
 export const KB_PER_GB = 1024 ** 2;
+export const INCLUDED_EPHEMERAL_MB = 512; // Free with every function, and also the size that Lambda uses by default.
 
 export const defaults = {
   requests: 0, // The report sets it; its volumes are in cost/report.ts.
@@ -15,9 +16,11 @@ export const defaults = {
   initMs: 500, // Billed since August 2025.
   memoryMb: 256,
   arch: 'Arm' as 'Arm' | 'X86',
+  ephemeralMb: INCLUDED_EPHEMERAL_MB,
   responseKb: 2, // Body and headers.
   logKb: 0.5, // START, END and REPORT lines. The application logs nothing itself.
   retentionDays: 7,
+  logClass: 'STANDARD' as 'STANDARD' | 'INFREQUENT_ACCESS',
   webMemoryGb: 0.29, // What AWS assumes for an API backend in its Web Functions pricing example 2.
 };
 export type Workload = typeof defaults;
@@ -39,6 +42,7 @@ function lambda(w: Workload, free: boolean): Costs {
   return {
     'Lambda requests': charge(`request${w.arch}`, total(w), free ? 'freeRequests' : undefined),
     'Lambda compute': charge(`gbSecond${w.arch}`, (seconds * w.memoryMb) / 1024, free ? 'freeGbSeconds' : undefined),
+    'Ephemeral storage': charge(`ephemeralGbSecond${w.arch}`, (seconds * (w.ephemeralMb - INCLUDED_EPHEMERAL_MB)) / 1024),
   };
 }
 
@@ -48,7 +52,7 @@ function logs(w: Workload, free: boolean): Costs {
   const stored = gb * 0.15 * (w.retentionDays / 30);
   return {
     Logs:
-      charge('logIngestion', gb, free ? 'freeLogIngestion' : undefined) +
+      charge(w.logClass === 'STANDARD' ? 'logIngestion' : 'logIngestionInfrequent', gb, free ? 'freeLogIngestion' : undefined) +
       charge('logStorage', stored, free ? 'freeLogStorage' : undefined),
   };
 }

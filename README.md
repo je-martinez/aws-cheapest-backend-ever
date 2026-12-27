@@ -171,9 +171,12 @@ from published prices and an assumed workload, not a bill. [The cost model](docs
 [ADR-0003](docs/decisions/ADR-0003-cheapest-practical-architecture.md) explains the choice.
 
 ```sh
-pnpm cost           # prints the estimate; no AWS account
-pnpm cost:prices    # updates cost/prices.json from the public AWS price list
+pnpm cost            # prints the estimate; no AWS account
+pnpm cost:infra main # the cost of the resources in infra/, compared with main
+pnpm cost:prices     # updates cost/prices.json from the public AWS price list
 ```
+
+CI comments the output of `cost:infra` on every PR. [How it works](docs/cost-model.md#the-cost-comment-on-each-pr).
 
 ## Start working
 

@@ -1,6 +1,6 @@
 {
   "region": "us-east-1",
-  "fetched": "2026-12-26",
+  "fetched": "2026-12-27",
   "sources": {
     "AWSLambda": {
       "published": "2026-12-10T23:59:12Z",
@@ -97,6 +97,30 @@
           "from": 15000000000,
           "to": null,
           "usd": 0.0000133334
+        }
+      ]
+    },
+    "ephemeralGbSecondArm": {
+      "sku": "CH6HMM86MH4K8KCS",
+      "usagetype": "Lambda-Storage-GB-Second-ARM",
+      "tiers": [
+        {
+          "unit": "GB-Seconds",
+          "from": 0,
+          "to": null,
+          "usd": 3.09e-8
+        }
+      ]
+    },
+    "ephemeralGbSecondX86": {
+      "sku": "CVY5JH8RFRXMP92N",
+      "usagetype": "Lambda-Storage-GB-Second",
+      "tiers": [
+        {
+          "unit": "GB-Seconds",
+          "from": 0,
+          "to": null,
+          "usd": 3.09e-8
         }
       ]
     },
@@ -199,6 +223,18 @@
           "from": 0,
           "to": null,
           "usd": 0.5
+        }
+      ]
+    },
+    "logIngestionInfrequent": {
+      "sku": "WMNA5ZB3WX336Z89",
+      "usagetype": "USE1-DataProcessingIA-Bytes",
+      "tiers": [
+        {
+          "unit": "GB",
+          "from": 0,
+          "to": null,
+          "usd": 0.25
         }
       ]
     },

@@ -10,7 +10,7 @@ From about 3 million requests a month, the smallest always-on server costs less 
 **These are estimates, not a bill.** Nothing was deployed. The prices are published; the workload is assumed.
 
 - **Region:** `us-east-1`, the one in the `aws-dev` stack.
-- **Prices:** read on 2026-12-26. [cost/prices.json](../cost/prices.json) has each price, its SKU, its publication date and the URL of that exact version.
+- **Prices:** read on 2026-12-27. [cost/prices.json](../cost/prices.json) has each price, its SKU, its publication date and the URL of that exact version.
 - **Currency:** US dollars, without taxes.
 
 ## Reproduce it
@@ -80,6 +80,7 @@ None of these was measured on AWS. The duration matters most: replace it with th
 | HTTP API | $0.00 | <$0.01 | $0.10 | $1.01 | $10.10 |
 | Lambda requests | $0.00 | <$0.01 | $0.02 | $0.20 | $2.02 |
 | Lambda compute | $0.00 | <$0.01 | $0.02 | $0.19 | $1.85 |
+| Ephemeral storage | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 |
 | Transfer out | $0.00 | <$0.01 | $0.02 | $0.17 | $1.73 |
 | Logs | $0.00 | <$0.01 | $0.02 | $0.24 | $2.41 |
 
@@ -167,6 +168,33 @@ confirms or contradicts it. If it still holds, a route limit also limits the bil
 
 A budget alert does not stop spending; it only tells you about it.
 
+## The cost comment on each PR
+
+CI runs `pnpm cost:infra` on every PR and keeps one comment with a summary of the monthly cost of each service and the total, every
+resource, and what the PR adds, changes or removes. To see it before opening the PR, run `pnpm cost:infra main`.
+
+It runs the Pulumi program with mocks, without AWS, an emulator or state, and prices the resources it declares. These settings
+come from the program; the traffic and the rest come from the assumptions above:
+
+| Resource | Settings that change its cost |
+| --- | --- |
+| Lambda function | Memory, processor, and ephemeral storage (`/tmp`) over the 512 MB that Lambda includes |
+| Log group | Retention and log class |
+
+- **A new type of resource fails the check** until somebody gives it a price, or lists it as free, in
+  [cost/infra.ts](../cost/infra.ts). So does a log group whose logs never expire, or an API that is not HTTP.
+- **A setting that may have a cost also fails the check** until somebody prices it or lists it as free. For example, active tracing,
+  layers or a VPC in the function, and access logs or detailed metrics in the API stage. The settings of IAM, the route, the
+  integration and the permission are not checked, because they have no charge of their own.
+- **Two details are assumptions.** Ephemeral storage is charged during cold starts too, as compute is. Logs of the
+  `INFREQUENT_ACCESS` class cost half to ingest, and we use the same storage price as for `STANDARD`. We found neither stated by AWS.
+- **Each resource is priced as if it received every request.** With a second function, the total would be too high.
+- **Both columns use the prices and assumptions of the PR.** If a PR changes those, the difference stays at $0.00.
+- **If the program of the base branch cannot run** with the packages of the PR, the report has only the current cost and says so.
+- **PRs from forks** get no comment, because their token cannot write. The same report is in the summary of the CI run.
+
+The comment only informs: a higher cost does not block the PR.
+
 ## Not modeled
 
 - A database, authentication, WAF, a custom domain, DNS, alarms, tracing and API Gateway access logs. The program has none of them.
@@ -178,7 +206,7 @@ A budget alert does not stop spending; it only tells you about it.
 ## Checks
 
 `pnpm test` reproduces two examples from [Lambda pricing](https://aws.amazon.com/lambda/pricing/), read on 2026-12-26: Event
-Functions example 1 ($2.73) and Web Functions example 2 ($19.61).
+Functions example 1 ($2.73) and Web Functions example 2 ($19.61). It also reproduces the ephemeral storage of example 3 ($0.08).
 
 The [AWS Pricing Calculator](https://calculator.aws/) gave the same amounts as the 10M column of the breakdown. We typed the values by hand on 2026-12-26, for
 `us-east-1` and without the free tier: 10.1 million requests (with retries), 55 ms (with cold starts) and 256 MB on Arm.
