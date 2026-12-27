@@ -146,7 +146,15 @@ printf 'FLOCI_PORT=4567\nFLOCI_UI_PORT=4501\n' > .env   # the defaults are 4566 
 
 Their folders must have different names; if not, also set `COMPOSE_PROJECT_NAME` in that file.
 
-The program is [infra/index.ts](infra/index.ts):
+The program starts in [infra/index.ts](infra/index.ts), which connects the parts and exports the outputs:
+
+| File | What it declares |
+| --- | --- |
+| [infra/target.ts](infra/target.ts) | Where it deploys: Floci or AWS, decided by the stack name |
+| [infra/graphql-function.ts](infra/graphql-function.ts) | Lambda function, its log group and its execution role |
+| [infra/http-api.ts](infra/http-api.ts) | HTTP API, integration, route, stage and invoke permission |
+
+Each part is a function, so a resource is created only when `index.ts` calls it.
 
 ```text
 POST /graphql route --> AWS_PROXY integration (payload 2.0) --> Lambda (nodejs24.x, arm64, 256 MB, 10 s)
