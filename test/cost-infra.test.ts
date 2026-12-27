@@ -117,6 +117,16 @@ test('the summary has the monthly cost of each service and the total', () => {
   }
   // The details end with the same total.
   assert.ok(markdown.includes(`| **Total per month (approx.)** |  |  | ${bold(1e6)} | ${bold(1e6)} | $0.00 |`));
+  // The row of the base branch has the cost before the PR.
+  const bigger = having(lambda, { memorySize: 1024 });
+  const before = [0, 1e6, 1e7].map((requests) => usd(monthlyInfra(bigger, requests))).join(' | ');
+  assert.ok(infraReport(program, bigger).markdown.includes(`| Before this PR | ${before} |`));
+  // A partial cost says so, in its service and in the total.
+  const partial = infraReport(having(lambda, { tracingConfig: { mode: 'Active' } })).markdown;
+  assert.match(partial, /^\| Lambda \| \$0\.00 \+ not priced \| \$[\d.]+ \+ not priced \|/m);
+  assert.match(partial, /^\| \*\*Total per month \(approx\.\)\*\* \| \*\*\$0\.00 \+ not priced\*\* \|/m);
+  const stage = infraReport(having('aws:apigatewayv2/stage:Stage', { accessLogSettings: { format: 'x' } })).markdown;
+  assert.match(stage, /^\| API Gateway \| \$0\.00 \+ not priced \|/m);
   // A service without a price is not shown as $0.
   const table = { type: 'aws:dynamodb/table:Table', name: 'users', inputs: {}, provider: undefined };
   assert.match(infraReport([...program, table]).markdown, /^\| dynamodb \| not priced \| not priced \| not priced \|$/m);

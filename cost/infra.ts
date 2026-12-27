@@ -104,6 +104,7 @@ const service = ({ type }: Resource) => {
   const name = type.split(/[:/]/)[1]!;
   return SERVICES[name] ?? name;
 };
+const DETAIL_REQUESTS = 1e6; // The volume of the table with every resource.
 const key = (r: Resource) => `${r.type} ${r.name}`;
 // The Lambda package is application code: it does not change what the resource costs.
 const settings = ({ inputs: { code, sourceCodeHash, ...rest } }: Resource) => rest;
@@ -123,22 +124,25 @@ export function infraReport(now: Resource[], before?: Resource[]) {
   const current = new Map(now.map((r) => [key(r), r]));
 
   const totalRow = '**Total per month (approx.)**';
-  const volumes: [string, number][] = [['Idle', 0], ['1M requests', 1e6], ['10M requests', 1e7]];
+  const volumes: [string, number][] = [['Idle', 0], ['1M requests', DETAIL_REQUESTS], ['10M requests', 1e7]];
   const totals = (resources: Resource[]) => volumes.map(([, requests]) => monthlyInfra(resources, requests));
+  /** A cost that says when something in it has no price. */
+  const amount = (cost: number, resources: Resource[]) => {
+    if (!withoutPrice(resources).length) return usd(cost);
+    return resources.some(price) ? `${usd(cost)} + not priced` : 'not priced';
+  };
   const [nowTotals, beforeTotals] = [totals(now), before && totals(before)];
-  const services = Map.groupBy(now.filter((r) => !isFree(r)), service);
+  const nowCells = nowTotals.map((cost) => `**${amount(cost, now)}**`);
+  const beforeCells = beforeTotals?.map((cost) => amount(cost, before!));
+  const differences = beforeTotals && nowTotals.map((cost, i) => difference(cost - beforeTotals[i]!));
+  const services = Map.groupBy(now.filter((r) => !isFree(r) || notPriced(r).length), service);
   const summary = [
     ...[...services].sort(([a], [b]) => a.localeCompare(b)).map(([name, resources]) => [
       name,
-      ...totals(resources).map((cost) => (resources.some(price) ? usd(cost) : 'not priced')),
+      ...totals(resources).map((cost) => amount(cost, resources)),
     ]),
-    [totalRow, ...nowTotals.map((cost) => `**${usd(cost)}**`)],
-    ...(beforeTotals
-      ? [
-          ['Before this PR', ...beforeTotals.map(usd)],
-          ['Difference', ...nowTotals.map((cost, i) => difference(cost - beforeTotals[i]!))],
-        ]
-      : []),
+    [totalRow, ...nowCells],
+    ...(beforeCells ? [['Before this PR', ...beforeCells], ['Difference', ...differences!]] : []),
   ];
 
   let changes = 0;
@@ -156,23 +160,22 @@ export function infraReport(now: Resource[], before?: Resource[]) {
     const cost = (r?: Resource) => {
       if (!r) return '-';
       if (isFree(r)) return notPriced(r).length ? 'not priced' : 'free';
-      return price(r) ? usd(total(r, 1e6)) : 'not priced';
+      return price(r) ? usd(total(r, DETAIL_REQUESTS)) : 'not priced';
     };
     const { name, type } = (is ?? was)!;
     const cells = [`\`${name}\``, type.replace(/^aws:(\w+)\/\w+:/, '$1.'), [...new Set([config(was), config(is)])].filter(Boolean).join(' → ')];
     const row = before ? [...cells, cost(was), cost(is), change === 'none' ? change : `**${change}**`] : [...cells, cost(is)];
 
     // One more row for each thing that the resource pays for.
-    const [wasParts, isParts] = [was, is].map((r) => new Map(r && costs(r, 1e6)));
+    const [wasParts, isParts] = [was, is].map((r) => new Map(r && costs(r, DETAIL_REQUESTS)));
     const partCost = (parts: Map<string, number>, part: string) => (parts.has(part) ? usd(parts.get(part)!) : '-');
     const details = [...new Map([...wasParts!, ...isParts!]).keys()].map((part) => [
       `↳ ${part}`, '', '', ...(before ? [partCost(wasParts!, part), partCost(isParts!, part), ''] : [partCost(isParts!, part)]),
     ]);
     return [row, ...details];
   });
-  const [nowAt1M, beforeAt1M] = [monthlyInfra(now, 1e6), monthlyInfra(before ?? [], 1e6)];
-  const bold = (cost: number) => `**${usd(cost)}**`;
-  rows.push([totalRow, '', '', ...(before ? [bold(beforeAt1M), bold(nowAt1M), difference(nowAt1M - beforeAt1M)] : [bold(nowAt1M)])]);
+  const at1M = volumes.findIndex(([, requests]) => requests === DETAIL_REQUESTS);
+  rows.push([totalRow, '', '', ...(beforeCells ? [`**${beforeCells[at1M]}**`, nowCells[at1M]!, differences![at1M]!] : [nowCells[at1M]!])]);
 
   const paid = now.filter((r) => !isFree(r)).length;
   const markdown = [
