@@ -80,6 +80,7 @@ None of these was measured on AWS. The duration matters most: replace it with th
 | HTTP API | $0.00 | <$0.01 | $0.10 | $1.01 | $10.10 |
 | Lambda requests | $0.00 | <$0.01 | $0.02 | $0.20 | $2.02 |
 | Lambda compute | $0.00 | <$0.01 | $0.02 | $0.19 | $1.85 |
+| Ephemeral storage | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 |
 | Transfer out | $0.00 | <$0.01 | $0.02 | $0.17 | $1.73 |
 | Logs | $0.00 | <$0.01 | $0.02 | $0.24 | $2.41 |
 
