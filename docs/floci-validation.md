@@ -184,5 +184,7 @@ still not detected: a short run for #7 confirmed it. That run did not confirm `-
 ## Limitations
 
 - Floci needs the Docker socket, which gives it control of Docker.
-- Not tested: throttling, CORS, authorizers, concurrent requests, Lambda timeouts, persistent storage, other Docker
+- Throttling is stored but **not enforced**: with a limit of 10 requests/s and bursts of 20, 100 requests sent 25 at a time all
+  returned 200 (2.7.0, for #11).
+- Not tested: CORS, authorizers, concurrent requests, Lambda timeouts, persistent storage, other Docker
   engines on macOS, and a Linux desktop.

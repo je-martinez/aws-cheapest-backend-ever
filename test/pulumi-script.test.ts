@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import pulumiPackage from '@pulumi/pulumi/package.json' with { type: 'json' };
 
 // Runs a copy of the script with a fake CLI that prints its arguments and environment.
-const root = mkdtempSync(join(tmpdir(), 'pulumi-script-'));
+const root = realpathSync(mkdtempSync(join(tmpdir(), 'pulumi-script-')));
 after(() => rmSync(root, { recursive: true }));
 mkdirSync(join(root, '.pulumi/bin'), { recursive: true });
 mkdirSync(join(root, 'scripts'));
@@ -17,6 +17,12 @@ writeFileSync(
   `#!/bin/sh\nif [ "$1" = version ]; then echo v${pulumiPackage.version}; else echo "ARGS $*"; env; fi\n`,
   { mode: 0o755 },
 );
+
+const git = (...args: string[]) => {
+  const { status, stderr } = spawnSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { encoding: 'utf8' });
+  assert.equal(status, 0, stderr);
+};
+git('init', '-q');
 
 // A fake Docker with one Floci, started from the folder FAKE_FOLDER.
 mkdirSync(join(root, 'bin'));
@@ -33,8 +39,10 @@ esac
   { mode: 0o755 },
 );
 
-const run = (args: string[], env: NodeJS.ProcessEnv = {}) =>
-  spawnSync('sh', [join(root, 'scripts/pulumi.sh'), ...args], {
+const approved = { AWS_DEV_ACCOUNT_ID: '111122223333', AWS_DEV_PROFILE: 'cheapest-backend' };
+
+const run = (args: string[], env: NodeJS.ProcessEnv = {}, folder = root) =>
+  spawnSync('sh', [join(folder, 'scripts/pulumi.sh'), ...args], {
     encoding: 'utf8',
     env: { PATH: `${root}/bin:${process.env.PATH}`, HOME: root, FAKE_FOLDER: root, FAKE_ADDRESS: '127.0.0.1:4567', ...env },
   });
@@ -62,12 +70,15 @@ test('local-floci uses the Floci of this worktree, also for the commands that re
   assert.match(stdout, /^PULUMI_RUN_PROGRAM=true$/m);
 });
 
-test('only local-floci accepts another state folder', () => {
-  const env = { PULUMI_LOCAL_STATE_DIR: join(root, 'other-state'), AWS_DEV_ACCOUNT_ID: '111122223333' };
+test('only local-floci accepts another state folder, and each AWS account has its own', () => {
+  const env = { PULUMI_LOCAL_STATE_DIR: join(root, 'other-state'), ...approved };
   const backend = (stack: string, e = {}) => run([stack, 'up'], e).stdout.match(/^PULUMI_BACKEND_URL=(.*)$/m)?.[1];
   assert.equal(backend('local-floci'), `file://${root}/.pulumi-state`);
   assert.equal(backend('local-floci', env), `file://${root}/other-state`);
-  assert.equal(backend('aws-dev', env), `file://${root}/.pulumi-state`);
+  assert.equal(backend('aws-dev', env), `file://${root}/.pulumi-state/aws-dev-111122223333`);
+  // With one state for both, `up` in the second account would forget what is in the first one.
+  const other = { ...approved, AWS_DEV_ACCOUNT_ID: '444455556666' };
+  assert.equal(backend('aws-dev', other), `file://${root}/.pulumi-state/aws-dev-444455556666`);
 });
 
 test('local-floci does not start Pulumi when Floci is not running', () => {
@@ -81,24 +92,55 @@ test('local-floci does not start Pulumi when Floci is not running', () => {
 
 // import, refresh and destroy do not run the program, so the script must refuse them too.
 for (const command of ['up', 'import', 'refresh', 'destroy']) {
-  test(`aws-dev ${command} does not start Pulumi without a valid account ID`, () => {
-    for (const env of [{}, { AWS_DEV_ACCOUNT_ID: '' }, { AWS_DEV_ACCOUNT_ID: 'yes' }]) {
-      const { status, stdout, stderr } = run(['aws-dev', command], env);
+  test(`aws-dev ${command} does not start Pulumi without a valid account ID and its own profile`, () => {
+    for (const [name, value] of [
+      ['AWS_DEV_ACCOUNT_ID', undefined],
+      ['AWS_DEV_ACCOUNT_ID', ''],
+      ['AWS_DEV_ACCOUNT_ID', 'yes'],
+      ['AWS_DEV_PROFILE', undefined],
+      ['AWS_DEV_PROFILE', ''],
+      ['AWS_DEV_PROFILE', 'default'],
+    ] as const) {
+      const { status, stdout, stderr } = run(['aws-dev', command], { ...approved, AWS_PROFILE: 'other', [name]: value });
       assert.notEqual(status, 0);
       assert.equal(stdout, '');
-      assert.match(stderr, /AWS_DEV_ACCOUNT_ID/);
+      assert.match(stderr, new RegExp(name));
     }
   });
 }
 
-test('aws-dev runs with an account ID', () => {
-  const { status, stdout } = run(['aws-dev', 'preview'], { AWS_DEV_ACCOUNT_ID: '111122223333' });
+test('aws-dev uses only the approved account and profile, and no emulator', () => {
+  const { status, stdout } = run(['aws-dev', 'preview'], {
+    ...approved,
+    AWS_PROFILE: 'other',
+    AWS_ACCESS_KEY_ID: 'other',
+    AWS_REGION: 'eu-west-1',
+    AWS_ENDPOINT_URL: 'http://localhost:4566',
+    FLOCI_ENDPOINT: 'http://localhost:4566',
+    PULUMI_RUN_PROGRAM: 'true',
+  });
   assert.equal(status, 0);
   assert.match(stdout, /^ARGS .* preview --stack aws-dev$/m);
+  assert.deepEqual([...new Set(stdout.match(/^(AWS_|FLOCI_|PULUMI_RUN).*$/gm))].sort(), [
+    'AWS_DEV_ACCOUNT_ID=111122223333',
+    'AWS_EC2_METADATA_DISABLED=true',
+    'AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true',
+    'AWS_PROFILE=cheapest-backend',
+  ]);
+});
+
+test('the aws-dev state is in the main checkout, so removing a worktree does not lose it', () => {
+  const worktree = join(root, 'worktree');
+  git('commit', '-q', '--allow-empty', '-m', 'x');
+  git('worktree', 'add', '-q', worktree);
+  cpSync(join(root, 'scripts'), join(worktree, 'scripts'), { recursive: true });
+  symlinkSync(join(root, '.pulumi'), join(worktree, '.pulumi'));
+  const { stdout } = run(['aws-dev', 'up'], approved, worktree);
+  assert.match(stdout, new RegExp(`^PULUMI_BACKEND_URL=file://${root}/.pulumi-state/aws-dev-111122223333$`, 'm'));
 });
 
 test('any other stack does not start Pulumi', () => {
-  const { status, stdout } = run(['prod', 'up'], { AWS_DEV_ACCOUNT_ID: '111122223333' });
+  const { status, stdout } = run(['prod', 'up'], approved);
   assert.notEqual(status, 0);
   assert.equal(stdout, '');
 });

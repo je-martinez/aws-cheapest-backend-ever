@@ -109,6 +109,11 @@ test('both stacks define the same resources with the same artifact', async () =>
   const input = (type: string) => local.resources.find((r) => r.type === type)?.inputs;
   assert.equal(input('aws:apigatewayv2/route:Route')?.routeKey, 'POST /graphql');
   assert.equal(input('aws:apigatewayv2/integration:Integration')?.payloadFormatVersion, '2.0');
+  // Without a limit, only the account's 10,000 requests/s would limit the bill.
+  assert.deepEqual(input('aws:apigatewayv2/stage:Stage')?.defaultRouteSettings, {
+    throttlingRateLimit: 10,
+    throttlingBurstLimit: 20,
+  });
   assert.deepEqual(input('aws:lambda/function:Function')?.environment, { variables: { NODE_ENV: 'production' } });
   // The execution role may only write to the function's own log group.
   assert.deepEqual(JSON.parse(String(input('aws:iam/rolePolicy:RolePolicy')?.policy)).Statement, [
