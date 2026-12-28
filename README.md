@@ -3,7 +3,8 @@
 An educational experiment: how small and how cheap can a useful AWS backend be, and how much of it
 can be built and tested without an AWS account?
 
-**Status:** the GraphQL Lambda deploys to Floci with Pulumi. Nothing has been deployed to AWS. Work is tracked in
+**Status:** the GraphQL Lambda deploys to Floci with Pulumi. Nothing has been deployed to AWS.
+[The experiment report](docs/experiment-report.md) has the results and the recommendations. Work is tracked in
 [GitHub Issues](https://github.com/je-martinez/aws-cheapest-backend-ever/issues).
 
 ## Objectives
@@ -13,8 +14,8 @@ can be built and tested without an AWS account?
    explicitly approved, against real AWS.
 3. Validate Floci as the only local emulator.
 4. Model the monthly cost from published AWS prices instead of assuming serverless is cheapest.
-5. Secondary: evaluate Gentle AI, Engram and Gentle Shell as developer tools, with Orca as the
-   entry point.
+5. Secondary: evaluate Gentle AI and Engram as developer tools, with Orca as the entry point.
+   Gentle Shell was discarded without an evaluation (#12).
 
 ## Non-goals
 
@@ -70,6 +71,7 @@ Sources: [Floci README](https://github.com/floci-io/floci),
 ## Success criteria
 
 The experiment succeeds if it gives an evidence-backed answer to each question, including "no".
+[The report](docs/experiment-report.md#answers) has the answers.
 
 | Question | Evidence | Issue |
 |---|---|---|
@@ -198,5 +200,5 @@ are in [AGENTS.md](AGENTS.md).
 To start or hand off a ticket with an agent, follow [the Orca workflow](docs/orca-workflow.md).
 
 Optional: [Engram](docs/engram.md) gives the coding agents a shared local memory.
-[Gentle AI](docs/gentle-ai.md) adds skills and a workflow, under evaluation.
+[Gentle AI](docs/gentle-ai.md) adds skills, a workflow and the review that every PR gets.
 [Floci UI](docs/floci-ui.md) shows the resources in local Floci, in a web console for people and over MCP for agents.
