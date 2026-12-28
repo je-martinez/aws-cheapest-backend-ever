@@ -200,5 +200,5 @@ are in [AGENTS.md](AGENTS.md).
 To start or hand off a ticket with an agent, follow [the Orca workflow](docs/orca-workflow.md).
 
 Optional: [Engram](docs/engram.md) gives the coding agents a shared local memory.
-[Gentle AI](docs/gentle-ai.md) adds skills, a workflow and the review that every PR gets.
+[Gentle AI](docs/gentle-ai.md) adds skills and a workflow. Its review is the exception: every PR gets it before the merge, as [AGENTS.md](AGENTS.md#workflow) says.
 [Floci UI](docs/floci-ui.md) shows the resources in local Floci, in a web console for people and over MCP for agents.

@@ -48,7 +48,7 @@ Floci was the only one tested. AWS Emulator was discarded from its documentation
 | Orca 1.4 | Adopt | Adopt | One command gives each issue its own worktree and agent, and the worktrees did not interfere. Plain `git worktree` also works, so leaving it costs nothing |
 | Engram 3.9.0 | Optional | Optional | It works, but a comment in the issue gave the same result. See [the comparison](#handoffs-with-and-without-engram) |
 | Gentle AI 5.4.0, review | Adopt | Optional | It found real problems, though none that it considered blocking |
-| Gentle AI 5.4.0, workflow and skills | Optional | Defer | About 31,000 more input tokens in each Claude session, and its installer changed user settings. We did not measure a benefit |
+| Gentle AI 5.4.0, workflow and skills | Optional | Defer | A Claude session used 53,015 input tokens with it and 22,070 without it ([one run each](gentle-ai.md#evidence)), and its installer changed user settings. We did not measure a benefit |
 | Floci UI 0.12.0 | Optional | Optional, with Floci | Useful to look at resources. It is not verification |
 | CodeGraph 1.6.7 | Defer | Defer | Registered, but no index was created here, so it was never used on this code |
 | GGA 2.10.1 | Defer | Defer | One trial. The Gentle AI review does the same job |
@@ -97,7 +97,8 @@ It approved every round, and most findings were fixed.
   other problems, such as a test that could remove the Floci of another checkout
   ([#31](https://github.com/je-martinez/aws-cheapest-backend-ever/pull/31)). For risky changes, use both.
 
-We did not record its time or tokens, or try the review without the workflow file. Judgment Day, one of the four skills, has no recorded use.
+We did not record its time or tokens, or try the review without the generated instructions in
+`.claude/CLAUDE.md`. Judgment Day, an installed skill in which two agents review the same change separately, has no recorded use.
 
 ### Compatibility, security and rollback
 

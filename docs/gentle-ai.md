@@ -140,5 +140,5 @@ After the global installation was removed, checked on the same day:
 | GGA on one staged TypeScript file | Reviewed against `AGENTS.md` and passed. It judged a placeholder key harmless |
 | Same Claude prompt, user settings enabled | 69,390 input tokens; 92,594 with both installations |
 
-Since then, the native review has run on real changes: see [the report](experiment-report.md#the-gentle-ai-review). Not tested: CodeGraph on
-real code, Linux and Windows.
+Since then, the native review has run on real changes: see [the report](experiment-report.md#the-gentle-ai-review). Not tested: whether
+the workflow improves the work, CodeGraph on real code, Linux and Windows.
