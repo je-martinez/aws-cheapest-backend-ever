@@ -1,8 +1,9 @@
-# Gentle AI: agent workflow and skills under evaluation
+# Gentle AI: agent workflow, skills and review
 
 [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) configures coding agents with a workflow, review
-agents and skills. It is a developer tool on trial, not a dependency: the project builds, tests and deploys
-without it. [AGENTS.md](../AGENTS.md) wins over anything it generates. #13 decides whether to keep it.
+agents and skills. It is a developer tool, not a dependency: the project builds, tests and deploys
+without it. [AGENTS.md](../AGENTS.md) wins over anything it generates. [The experiment report](experiment-report.md#agent-tools)
+says what to keep, here and in other repositories.
 
 Tested on 2026-12-26: Gentle AI 5.4.0, Claude Code 2.1.358, Codex CLI 0.180.0, Engram 3.9.0, macOS arm64.
 
@@ -76,8 +77,8 @@ this repository.
 
 - **[CodeGraph](https://github.com/colbymchenry/codegraph) 1.6.7** gives agents a symbol index of the code. It is
   registered in `.mcp.json` and `.codex/config.toml`, with telemetry off. Install it with
-  `npm install -g @colbymchenry/codegraph@1.6.7` and run `codegraph init` once per worktree. **It is inactive until
-  #5 adds TypeScript**; it does not index Markdown.
+  `npm install -g @colbymchenry/codegraph@1.6.7` and run `codegraph init` once per worktree. **It is not in use:**
+  nobody has created that index here.
 - **GGA 2.10.1** asks Claude to review staged files against `AGENTS.md`. It is manual and uses model quota:
 
   ```sh
@@ -139,4 +140,5 @@ After the global installation was removed, checked on the same day:
 | GGA on one staged TypeScript file | Reviewed against `AGENTS.md` and passed. It judged a placeholder key harmless |
 | Same Claude prompt, user settings enabled | 69,390 input tokens; 92,594 with both installations |
 
-Not tested: the review agents and workflow on a real change, CodeGraph on real code, Linux and Windows.
+Since then, the native review has run on real changes: see [the report](experiment-report.md#the-gentle-ai-review). Not tested: whether
+the workflow improves the work, CodeGraph on real code, Linux and Windows.

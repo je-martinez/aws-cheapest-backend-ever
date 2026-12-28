@@ -66,8 +66,8 @@ the worktree, use `git worktree remove <worktree>` and `git branch -d <branch>`.
 ## Without Engram
 
 Write the handoff note as an issue or PR comment, push the branch, and start the next agent with
-`Continue issue #<n>. Read its latest comments and branch <branch> first.` Nothing else changes. Without either note,
-the next agent sees the commits but not the pending decisions, as the control below shows.
+`Continue issue #<n>. Read its latest comments and branch <branch> first.` Nothing else changes. In [a comparison](experiment-report.md#handoffs-with-and-without-engram), this worked as well as
+Engram. Without either note, the next agent sees the commits but not the pending decisions.
 
 ## What we do not use
 
@@ -104,4 +104,4 @@ previous agent stopped", plus an instruction to commit only locally.
   change those settings.
 - With Gentle AI installed both globally and in the repository, Claude warned that its instruction files total 158,100
   characters, over its limit of 150,000. The global copy was removed later that day (#20).
-- The fallback without Engram was not run end to end.
+- The fallback without Engram was tested later, with an invented issue and a local stand-in for `gh` ([report](experiment-report.md#handoffs-with-and-without-engram)).
